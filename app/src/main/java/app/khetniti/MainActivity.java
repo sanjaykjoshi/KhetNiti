@@ -617,6 +617,10 @@ public class MainActivity extends Activity {
                 + "• ये सभी फसलें हरियाणा की भावांतर भरपाई योजना में शामिल हैं — भाव गिरने पर सुरक्षा के लिए "
                 + "‘मेरी फसल मेरा ब्योरा’ पर पंजीकरण करें।\n"
                 + "• बीज की किस्म और बुवाई का सही समय अपने नज़दीकी KVK / बागवानी अधिकारी से पक्का करें।", 14, DIM, false));
+        if (data.costBaseYear > 0) {
+            note.addView(text("• लागत " + data.costBaseYear + " के आधार पर, हर साल "
+                    + Math.round(data.costInflation * 100) + "% बढ़ोतरी जोड़कर।", 13, DIM, false));
+        }
         if (data.cropsDraft) note.addView(text("• फसल तालिका (उपज, लागत) अभी विशेषज्ञ जाँच में है।", 13, AMBER, false));
         page.addView(wrapCard(note));
     }

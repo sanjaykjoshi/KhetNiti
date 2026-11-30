@@ -78,6 +78,8 @@ final class Data {
     volatile List<Price> latest = new ArrayList<>();
     volatile String lastDate = "";
     volatile boolean cropsDraft;
+    volatile int costBaseYear;
+    volatile double costInflation, priceInflation;
     /** date (YYYY-MM-DD) -> commodity (lower case) -> median modal price */
     private volatile TreeMap<String, Map<String, Double>> history = new TreeMap<>();
 
@@ -484,6 +486,13 @@ final class Data {
         JSONObject o = new JSONObject(json);
         Map<String, Crop> cs = new LinkedHashMap<>();
         List<Intercrop> ics = new ArrayList<>();
+        // Costs were entered for one year; raise them each year after that.
+        int baseYear = o.optInt("cost_base_year", 0);
+        double costRate = o.optDouble("cost_inflation", 0);
+        double priceRate = o.optDouble("price_inflation", 0);
+        int years = baseYear > 0 ? Math.max(0, Calendar.getInstance().get(Calendar.YEAR) - baseYear) : 0;
+        double costFactor = Math.pow(1 + costRate, years);
+        double priceFactor = Math.pow(1 + priceRate, years);
         JSONArray a = o.getJSONArray("crops");
         for (int i = 0; i < a.length(); i++) {
             JSONObject j = a.getJSONObject(i);
@@ -496,8 +505,8 @@ final class Data {
             c.notes = j.optString("notes", "");
             c.days = j.optInt("days", 100);
             c.yield = j.optDouble("yield", 0);
-            c.cost = j.optDouble("cost", 0);
-            c.refPrice = j.optDouble("ref_price", 0);
+            c.cost = j.optDouble("cost", 0) * costFactor;
+            c.refPrice = j.optDouble("ref_price", 0) * priceFactor;
             c.risk = j.optDouble("risk", 0.4);
             JSONArray agm = j.optJSONArray("agm");
             if (agm != null) for (int k = 0; k < agm.length(); k++) c.agm.add(agm.getString(k));
@@ -520,6 +529,9 @@ final class Data {
             ics.add(x);
         }
         cropsDraft = o.optString("status", "").toUpperCase(Locale.US).contains("DRAFT");
+        costBaseYear = baseYear;
+        costInflation = costRate;
+        priceInflation = priceRate;
         crops = cs;
         intercrops = ics;
     }
