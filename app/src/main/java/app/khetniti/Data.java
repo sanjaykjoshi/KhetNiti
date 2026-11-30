@@ -118,11 +118,9 @@ final class Data {
             note("crops: " + e);
         }
         try {
-            String t = readFile(new File(ctx.getFilesDir(), "today.json"));
-            if (t != null) latest = parseRecords(new JSONArray(t));
-            lastDate = maxDate(latest);
+            setLatest(loadRecent());
         } catch (Exception e) {
-            note("today cache: " + e);
+            note("recent cache: " + e);
         }
         loadHistory();
     }
@@ -150,13 +148,21 @@ final class Data {
             JSONArray recs = fetchAll(DAILY, stateFilters(DAILY), 3000);
             List<Price> prices = parseRecords(recs);
             if (!prices.isEmpty()) {
-                latest = prices;
-                lastDate = maxDate(prices);
-                writeFile(new File(ctx.getFilesDir(), "today.json"), recs.toString());
+                mergeRecent(prices);
                 addToHistory(prices);
             }
         } catch (Exception e) {
             note("today: " + e.getMessage());
+        }
+
+        // Older versions kept no per-mandi rows: fetch the last 10 days again once.
+        if (!new File(ctx.getFilesDir(), "recent_ok").exists()) {
+            List<String> days = wantedHistoryDays();
+            for (int i = 0; i < Math.min(10, days.size()); i++) {
+                //noinspection ResultOfMethodCallIgnored
+                new File(histDir, days.get(i) + ".json").delete();
+            }
+            writeFile(new File(ctx.getFilesDir(), "recent_ok"), "1");
         }
 
         // History: fill missing days, newest first, a limited number per session.
@@ -179,6 +185,7 @@ final class Data {
                 if (!prices.isEmpty() && sameDay.isEmpty()) note("history " + d + ": date filter ignored");
                 writeFile(f, medians(sameDay).toString()); // an empty {} marks a day with no trading
                 addToHistory(prices);
+                mergeRecent(prices);
                 Thread.sleep(1500); // be gentle: data.gov.in limits how fast one key may ask
             } catch (Exception e) {
                 note("history " + d + ": " + e.getMessage());
@@ -352,6 +359,70 @@ final class Data {
         String m = "";
         for (Price p : l) if (p.date.compareTo(m) > 0) m = p.date;
         return m;
+    }
+
+    // ------------------------------------------------------------ recent mandi rows (last ~10 days)
+
+    private List<Price> loadRecent() {
+        List<Price> out = new ArrayList<>();
+        String t = readFile(new File(ctx.getFilesDir(), "recent.json"));
+        if (t == null) return out;
+        try {
+            JSONArray a = new JSONArray(t);
+            for (int i = 0; i < a.length(); i++) {
+                JSONArray r = a.getJSONArray(i);
+                Price p = new Price();
+                p.district = r.getString(0);
+                p.market = r.getString(1);
+                p.commodity = r.getString(2);
+                p.variety = r.getString(3);
+                p.date = r.getString(4);
+                p.min = r.getDouble(5);
+                p.max = r.getDouble(6);
+                p.modal = r.getDouble(7);
+                out.add(p);
+            }
+        } catch (Exception e) {
+            note("recent: " + e);
+        }
+        return out;
+    }
+
+    /** Adds rows, keeps the last 10 days, saves, and refreshes the "latest" view. */
+    private synchronized void mergeRecent(List<Price> rows) {
+        Map<String, Price> all = new LinkedHashMap<>();
+        for (Price p : loadRecent()) all.put(p.market + "|" + p.commodity + "|" + p.date, p);
+        for (Price p : rows) all.put(p.market + "|" + p.commodity + "|" + p.date, p);
+        String newest = "";
+        for (Price p : all.values()) if (p.date.compareTo(newest) > 0) newest = p.date;
+        double cut = dayIndex(newest) - 10;
+        JSONArray a = new JSONArray();
+        List<Price> kept = new ArrayList<>();
+        for (Price p : all.values()) {
+            if (dayIndex(p.date) < cut) continue;
+            kept.add(p);
+            JSONArray r = new JSONArray();
+            r.put(p.district).put(p.market).put(p.commodity).put(p.variety).put(p.date)
+                    .put(p.min).put(p.max).put(p.modal);
+            a.put(r);
+        }
+        writeFile(new File(ctx.getFilesDir(), "recent.json"), a.toString());
+        setLatest(kept);
+    }
+
+    /** Newest price per mandi and crop within the last 7 days. */
+    private void setLatest(List<Price> rows) {
+        String newest = maxDate(rows);
+        double cut = newest.isEmpty() ? 0 : dayIndex(newest) - 7;
+        Map<String, Price> best = new LinkedHashMap<>();
+        for (Price p : rows) {
+            if (dayIndex(p.date) < cut) continue;
+            String k = p.market + "|" + p.commodity;
+            Price b = best.get(k);
+            if (b == null || p.date.compareTo(b.date) > 0) best.put(k, p);
+        }
+        latest = new ArrayList<>(best.values());
+        lastDate = newest;
     }
 
     // ------------------------------------------------------------ history on the phone
@@ -550,11 +621,18 @@ final class Data {
 
     // ------------------------------------------------------------ queries
 
+    /** All Haryana districts (canonical keys), whether or not they reported today. */
     List<String> districts() {
-        List<String> out = new ArrayList<>();
-        for (Price p : latest) if (!p.district.isEmpty() && !out.contains(p.district)) out.add(p.district);
+        List<String> out = Places.all();
         Collections.sort(out, (a, b) -> Places.hindi(a).compareTo(Places.hindi(b)));
         return out;
+    }
+
+    /** Number of mandi-crop prices for a district in the recent data. */
+    int countFor(String district) {
+        int n = 0;
+        for (Price p : latest) if (Places.same(p.district, district)) n++;
+        return n;
     }
 
     Crop cropFor(String commodity) {

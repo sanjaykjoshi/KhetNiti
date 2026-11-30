@@ -259,7 +259,9 @@ public class MainActivity extends Activity {
     private void renderPrices(LinearLayout page) {
         List<String> districts = data.districts();
         if (district == null || !districts.contains(district)) {
-            district = districts.isEmpty() ? null : districts.get(0);
+            district = null;
+            for (String d : districts) if (data.countFor(d) > 0) { district = d; break; }
+            if (district == null && !districts.isEmpty()) district = districts.get(0);
         }
 
         LinearLayout pick = new LinearLayout(this);
@@ -292,7 +294,7 @@ public class MainActivity extends Activity {
         // Rows in scope, grouped by commodity.
         Map<String, List<Data.Price>> byCommodity = new LinkedHashMap<>();
         for (Data.Price p : data.latest) {
-            boolean inScope = p.district.equals(district)
+            boolean inScope = Places.same(p.district, district)
                     || (nearby && Places.kmBetween(district, p.district) <= NEARBY_KM);
             if (!inScope) continue;
             List<Data.Price> l = byCommodity.get(p.commodity);
@@ -317,8 +319,8 @@ public class MainActivity extends Activity {
             shown++;
         }
         if (shown == 0) {
-            page.addView(card("इस जिले में आज बागवानी फसलों के भाव नहीं मिले",
-                    "पास के जिले चालू करें या दूसरा जिला चुनें।"));
+            page.addView(card("इस हफ़्ते यहाँ बागवानी फसलों के भाव नहीं मिले",
+                    "पास के जिले चालू करें या दूसरा जिला चुनें। कुछ मंडियाँ रोज़ भाव नहीं भेजतीं।"));
         }
 
         CheckBox all = new CheckBox(this);
@@ -357,7 +359,7 @@ public class MainActivity extends Activity {
         int n = 0;
         for (Data.Price p : rows) {
             if (n++ >= 6) break;
-            String km = p.district.equals(district) ? "" : " · ~" + Math.round(Places.kmBetween(district, p.district)) + " किमी";
+            String km = Places.same(p.district, district) ? "" : " · ~" + Math.round(Places.kmBetween(district, p.district)) + " किमी";
             String old = p.date.equals(data.lastDate) ? "" : " · " + Data.dateHi(p.date);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -384,7 +386,10 @@ public class MainActivity extends Activity {
 
     private void chooseDistrict(List<String> districts) {
         String[] names = new String[districts.size()];
-        for (int i = 0; i < names.length; i++) names[i] = Places.hindi(districts.get(i));
+        for (int i = 0; i < names.length; i++) {
+            int n = data.countFor(districts.get(i));
+            names[i] = Places.hindi(districts.get(i)) + (n == 0 ? "  (इस हफ़्ते भाव नहीं)" : "");
+        }
         new AlertDialog.Builder(this)
                 .setTitle("जिला चुनें")
                 .setItems(names, (d, w) -> setDistrict(districts.get(w)))

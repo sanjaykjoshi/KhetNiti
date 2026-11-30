@@ -12,9 +12,11 @@ final class Places {
     private static final Map<String, String> HI = new HashMap<>();
     private static final Map<String, double[]> AT = new HashMap<>();
     private static final Map<String, String> ALIAS = new HashMap<>();
+    private static final java.util.List<String> ALL = new java.util.ArrayList<>();
 
     private static void d(String key, String hi, double lat, double lon, String... aliases) {
         HI.put(key, hi);
+        ALL.add(key);
         AT.put(key, new double[]{lat, lon});
         ALIAS.put(key, key);
         for (String a : aliases) ALIAS.put(a, key);
@@ -50,6 +52,16 @@ final class Places {
         String k = district.trim().toLowerCase(Locale.US);
         String a = ALIAS.get(k);
         return a != null ? a : k;
+    }
+
+    /** All 22 districts, by their canonical key. */
+    static java.util.List<String> all() {
+        return new java.util.ArrayList<>(ALL);
+    }
+
+    /** True if two spellings name the same district (e.g. Hissar and Hisar). */
+    static boolean same(String a, String b) {
+        return key(a).equals(key(b));
     }
 
     /** Hindi name, or the original if unknown. */
