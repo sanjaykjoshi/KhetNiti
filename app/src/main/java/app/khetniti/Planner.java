@@ -202,7 +202,12 @@ final class Planner {
     private Plan build(Input in, List<Option> opts, String key, String title, String subtitle,
                        double riskWeight, double[] shares, boolean preferSafe) {
         List<Option> ranked = new ArrayList<>();
-        for (Option o : opts) if (o.profit > 0 || riskWeight == 0) ranked.add(o);
+        for (Option o : opts) {
+            if (o.profit <= 0 && riskWeight > 0) continue;
+            // The safe plan leaves out crops whose own prices swing a lot (e.g. garlic, tomato).
+            if (preferSafe && !o.crops.isEmpty() && risk(o.crops.get(o.crops.size() > 1 && o.crops.get(0).perennial() ? 1 : 0)) >= 0.5) continue;
+            ranked.add(o);
+        }
         Collections.sort(ranked, (a, b) -> Double.compare(score(b, riskWeight, preferSafe), score(a, riskWeight, preferSafe)));
 
         List<Option> picked = new ArrayList<>();
