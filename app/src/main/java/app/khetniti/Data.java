@@ -177,8 +177,11 @@ final class Data {
                 if (!prices.isEmpty() && sameDay.isEmpty()) note("history " + d + ": date filter ignored");
                 writeFile(f, medians(sameDay).toString()); // an empty {} marks a day with no trading
                 addToHistory(prices);
+                Thread.sleep(1500); // be gentle: data.gov.in limits how fast one key may ask
             } catch (Exception e) {
                 note("history " + d + ": " + e.getMessage());
+                String m = String.valueOf(e.getMessage());
+                if (m.contains("429")) break;          // asked to slow down: carry on next time
                 if (done >= 3 && log.size() > 6) break; // the server is struggling; try again later
             }
         }
