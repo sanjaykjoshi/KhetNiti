@@ -12,19 +12,34 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
+import java.util.TreeMap;
 
-/** Prices (data/app.json) and the crop table (data/crops.json), downloaded and cached. */
+/**
+ * Mandi prices fetched straight from data.gov.in (Agmarknet) on the phone, because
+ * that server only answers requests from India. History is kept on the phone:
+ * the last 14 days, plus two days a month for the past year.
+ */
 final class Data {
 
-    static final String BASE = "https://raw.githubusercontent.com/sanjaykjoshi/khetniti/main/data/";
+    static final String STATE = "Haryana";
+    private static final String API = "https://api.data.gov.in/resource/";
+    private static final String DAILY = "9ef84268-d588-465a-a308-a864a43d0070";
+    private static final String HISTORY = "35985678-0d79-46b4-9ed6-6f13308a1d24";
+    private static final String[] CROP_URLS = {
+            "https://raw.githubusercontent.com/sanjaykjoshi/khetniti/main/data/crops.json",
+            "https://cdn.jsdelivr.net/gh/sanjaykjoshi/khetniti@main/data/crops.json",
+    };
 
     // ------------------------------------------------------------ models
 
@@ -52,73 +67,386 @@ final class Data {
         double min, max, modal;
     }
 
-    // ------------------------------------------------------------ state
+    interface Progress {
+        void update(String message);
+    }
 
-    final Map<String, Crop> crops = new LinkedHashMap<>();
-    final List<Intercrop> intercrops = new ArrayList<>();
-    final List<Price> latest = new ArrayList<>();
-    final Map<String, List<double[]>> series = new HashMap<>();   // commodity -> [dayIndex, price]
-    final Map<String, double[]> monthly = new HashMap<>();        // commodity -> 12 values (NaN if none)
-    final Map<String, String> commodityToCrop = new HashMap<>();  // agmarknet name (lower) -> crop id
-    String lastDate = "";
-    String updated = "";
-    int daysOfHistory;
-    boolean cropsDraft;
+    // ------------------------------------------------------------ state (replaced whole, never edited in place)
+
+    volatile Map<String, Crop> crops = new LinkedHashMap<>();
+    volatile List<Intercrop> intercrops = new ArrayList<>();
+    volatile List<Price> latest = new ArrayList<>();
+    volatile String lastDate = "";
+    volatile boolean cropsDraft;
+    /** date (YYYY-MM-DD) -> commodity (lower case) -> median modal price */
+    private volatile TreeMap<String, Map<String, Double>> history = new TreeMap<>();
+
+    /** What went wrong last, for the diagnostics screen. */
+    final List<String> log = Collections.synchronizedList(new ArrayList<>());
+    volatile String sampleRecord = "";
 
     private final Context ctx;
+    private final File histDir;
 
     Data(Context c) {
         ctx = c.getApplicationContext();
+        histDir = new File(ctx.getFilesDir(), "hist");
+        //noinspection ResultOfMethodCallIgnored
+        histDir.mkdirs();
+    }
+
+    /** The data.gov.in key is entered once on the phone and kept only there. */
+    String key() {
+        return ctx.getSharedPreferences("khetniti", Context.MODE_PRIVATE).getString("api_key", "").trim();
+    }
+
+    boolean hasKey() {
+        return !key().isEmpty();
     }
 
     // ------------------------------------------------------------ loading
 
-    /** Reads whatever is cached. Returns true if prices are available. */
-    boolean loadCached() {
+    /** Crop table from the bundled copy or a newer download; prices and history from the phone's cache. */
+    void loadCached() {
         try {
-            String crops = read("crops.json");
-            if (crops != null) parseCrops(crops);
-            String app = read("app.json");
-            if (app != null) parseApp(app);
-        } catch (Exception ignored) {
+            String c = readFile(new File(ctx.getFilesDir(), "crops.json"));
+            if (c == null) c = readAsset("crops.json");
+            if (c != null) parseCrops(c);
+        } catch (Exception e) {
+            note("crops: " + e);
         }
-        return !latest.isEmpty();
+        try {
+            String t = readFile(new File(ctx.getFilesDir(), "today.json"));
+            if (t != null) latest = parseRecords(new JSONArray(t));
+            lastDate = maxDate(latest);
+        } catch (Exception e) {
+            note("today cache: " + e);
+        }
+        loadHistory();
     }
 
-    /** Blocking download of both files. Throws if neither could be fetched. */
-    void refresh() throws Exception {
+    /** Today's prices, then fills in missing history days. Blocking; run off the main thread. */
+    void refresh(Progress p) {
+        if (!hasKey()) {
+            note("no API key on this phone");
+            return;
+        }
+        // Newer crop table, if reachable (optional).
+        for (String u : CROP_URLS) {
+            try {
+                String c = get(u, 15000);
+                parseCrops(c);
+                writeFile(new File(ctx.getFilesDir(), "crops.json"), c);
+                break;
+            } catch (Exception e) {
+                note("crops download: " + e.getMessage());
+            }
+        }
+
+        p.update("आज के भाव ला रहे हैं…");
+        try {
+            JSONArray recs = fetchAll(DAILY, stateFilters(DAILY), 3000);
+            List<Price> prices = parseRecords(recs);
+            if (!prices.isEmpty()) {
+                latest = prices;
+                lastDate = maxDate(prices);
+                writeFile(new File(ctx.getFilesDir(), "today.json"), recs.toString());
+                addToHistory(prices);
+            }
+        } catch (Exception e) {
+            note("today: " + e.getMessage());
+        }
+
+        // History: fill missing days, newest first, a limited number per session.
+        List<String> wanted = wantedHistoryDays();
+        int done = 0, todo = 0;
+        for (String d : wanted) if (!new File(histDir, d + ".json").exists()) todo++;
+        for (String d : wanted) {
+            File f = new File(histDir, d + ".json");
+            if (f.exists()) continue;
+            if (done >= 30) break;
+            done++;
+            p.update("पिछले भाव जोड़ रहे हैं (" + done + "/" + Math.min(todo, 30) + ")…");
+            try {
+                Map<String, String> filters = new LinkedHashMap<>(historyStateFilter());
+                filters.put(historyDateField(), ddmmyyyy(d));
+                JSONArray recs = fetchAll(HISTORY, filters, 2000);
+                List<Price> prices = parseRecords(recs);
+                List<Price> sameDay = new ArrayList<>();
+                for (Price x : prices) if (d.equals(x.date)) sameDay.add(x);
+                if (!prices.isEmpty() && sameDay.isEmpty()) note("history " + d + ": date filter ignored");
+                writeFile(f, medians(sameDay).toString()); // an empty {} marks a day with no trading
+                addToHistory(prices);
+            } catch (Exception e) {
+                note("history " + d + ": " + e.getMessage());
+                if (done >= 3 && log.size() > 6) break; // the server is struggling; try again later
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ data.gov.in
+
+    private Map<String, String> dailyFilter;
+    private Map<String, String> histFilter;
+    private String histDateField;
+
+    private Map<String, String> stateFilters(String resource) throws Exception {
+        if (dailyFilter != null) return dailyFilter;
+        String[] fields = {"state.keyword", "state", "State.keyword", "State"};
         Exception last = null;
-        try {
-            String c = download(BASE + "crops.json");
-            parseCrops(c);
-            write("crops.json", c);
-        } catch (Exception e) {
-            last = e;
+        for (String f : fields) {
+            try {
+                Map<String, String> m = new LinkedHashMap<>();
+                m.put("filters[" + f + "]", STATE);
+                JSONObject o = call(resource, m, 1, 0);
+                JSONArray r = o.optJSONArray("records");
+                if (r != null && r.length() > 0) {
+                    sampleRecord = r.getJSONObject(0).toString();
+                    dailyFilter = m;
+                    return m;
+                }
+                note("filter " + f + ": 0 records, " + o.optString("message"));
+            } catch (Exception e) {
+                last = e;
+                note("filter " + f + ": " + e.getMessage());
+            }
         }
-        try {
-            String a = download(BASE + "app.json");
-            parseApp(a);
-            write("app.json", a);
-            last = null;
-        } catch (Exception e) {
-            if (latest.isEmpty()) last = e;
-        }
-        if (last != null) throw last;
+        throw last != null ? last : new Exception("no filter worked");
     }
 
-    private static String download(String url) throws Exception {
-        HttpURLConnection con = (HttpURLConnection) new URL(url + "?t=" + System.currentTimeMillis() / 600000).openConnection();
-        con.setConnectTimeout(15000);
-        con.setReadTimeout(30000);
-        con.setRequestProperty("User-Agent", "KhetNiti/1.0");
-        if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
+    private Map<String, String> historyStateFilter() throws Exception {
+        if (histFilter != null) return histFilter;
+        String[] fields = {"State.keyword", "State", "state.keyword", "state"};
+        for (String f : fields) {
+            Map<String, String> m = new LinkedHashMap<>();
+            m.put("filters[" + f + "]", STATE);
+            JSONObject o = call(HISTORY, m, 1, 0);
+            JSONArray r = o.optJSONArray("records");
+            if (r != null && r.length() > 0) {
+                JSONObject rec = r.getJSONObject(0);
+                histDateField = rec.has("Arrival_Date") ? "Arrival_Date" : rec.has("arrival_date") ? "arrival_date" : "Arrival_Date";
+                if (sampleRecord.isEmpty()) sampleRecord = rec.toString();
+                histFilter = m;
+                return m;
+            }
+        }
+        throw new Exception("history: no state filter worked");
+    }
+
+    private String historyDateField() {
+        return "filters[" + (histDateField == null ? "Arrival_Date" : histDateField) + "]";
+    }
+
+    private JSONArray fetchAll(String resource, Map<String, String> filters, int cap) throws Exception {
+        JSONArray out = new JSONArray();
+        int offset = 0, page = 500;
+        while (offset < cap) {
+            JSONObject o = call(resource, filters, page, offset);
+            JSONArray r = o.optJSONArray("records");
+            if (r == null || r.length() == 0) break;
+            for (int i = 0; i < r.length(); i++) out.put(r.get(i));
+            offset += page;
+            if (offset >= o.optInt("total", 0)) break;
+        }
+        return out;
+    }
+
+    private JSONObject call(String resource, Map<String, String> filters, int limit, int offset) throws Exception {
+        StringBuilder u = new StringBuilder(API).append(resource)
+                .append("?api-key=").append(key())
+                .append("&format=json&limit=").append(limit).append("&offset=").append(offset);
+        for (Map.Entry<String, String> e : filters.entrySet()) {
+            u.append('&').append(URLEncoder.encode(e.getKey(), "UTF-8"))
+                    .append('=').append(URLEncoder.encode(e.getValue(), "UTF-8"));
+        }
+        JSONObject o = new JSONObject(get(u.toString(), 30000));
+        if (o.has("error") && !o.has("records")) throw new Exception("API: " + o.optString("error"));
+        return o;
+    }
+
+    private static String get(String url, int timeout) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        con.setConnectTimeout(timeout);
+        con.setReadTimeout(timeout);
+        con.setRequestProperty("User-Agent", "KhetNiti/1.0 (Android)");
+        con.setRequestProperty("Accept", "application/json");
+        int code = con.getResponseCode();
+        if (code != 200) throw new Exception("HTTP " + code);
         try (InputStream in = con.getInputStream()) {
             return readAll(in);
         }
     }
 
-    private String read(String name) {
-        File f = new File(ctx.getFilesDir(), name);
+    // ------------------------------------------------------------ parsing records
+
+    private static String pick(JSONObject o, String... names) {
+        for (String n : names) {
+            String v = o.optString(n, "");
+            if (!v.isEmpty() && !"null".equals(v)) return v.trim();
+        }
+        return "";
+    }
+
+    static List<Price> parseRecords(JSONArray recs) {
+        List<Price> out = new ArrayList<>();
+        for (int i = 0; i < recs.length(); i++) {
+            JSONObject o = recs.optJSONObject(i);
+            if (o == null) continue;
+            Price p = new Price();
+            p.district = pick(o, "district", "District");
+            p.market = pick(o, "market", "Market");
+            p.commodity = pick(o, "commodity", "Commodity");
+            p.variety = pick(o, "variety", "Variety");
+            p.date = isoDate(pick(o, "arrival_date", "Arrival_Date"));
+            p.min = num(pick(o, "min_price", "Min_Price", "Min_x0020_Price"));
+            p.max = num(pick(o, "max_price", "Max_Price", "Max_x0020_Price"));
+            p.modal = num(pick(o, "modal_price", "Modal_Price", "Modal_x0020_Price"));
+            if (p.market.isEmpty() || p.commodity.isEmpty() || p.modal <= 0 || p.date.isEmpty()) continue;
+            out.add(p);
+        }
+        // Keep the newest row per market and commodity.
+        Map<String, Price> best = new LinkedHashMap<>();
+        for (Price p : out) {
+            String k = p.market + "|" + p.commodity + "|" + p.date;
+            Price b = best.get(k);
+            if (b == null || p.modal > b.modal) best.put(k, p);
+        }
+        return new ArrayList<>(best.values());
+    }
+
+    private static double num(String s) {
+        try {
+            return Double.parseDouble(s.replace(",", ""));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    static String isoDate(String s) {
+        s = s.trim();
+        try {
+            if (s.matches("\\d{1,2}/\\d{1,2}/\\d{4}.*")) {
+                String[] p = s.split("[/ ]");
+                return String.format(Locale.US, "%04d-%02d-%02d", Integer.parseInt(p[2]), Integer.parseInt(p[1]), Integer.parseInt(p[0]));
+            }
+            if (s.matches("\\d{4}-\\d{2}-\\d{2}.*")) return s.substring(0, 10);
+            if (s.matches("\\d{1,2}-\\d{1,2}-\\d{4}.*")) {
+                String[] p = s.split("[- ]");
+                return String.format(Locale.US, "%04d-%02d-%02d", Integer.parseInt(p[2]), Integer.parseInt(p[1]), Integer.parseInt(p[0]));
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    private static String ddmmyyyy(String iso) {
+        return iso.substring(8, 10) + "/" + iso.substring(5, 7) + "/" + iso.substring(0, 4);
+    }
+
+    private static String maxDate(List<Price> l) {
+        String m = "";
+        for (Price p : l) if (p.date.compareTo(m) > 0) m = p.date;
+        return m;
+    }
+
+    // ------------------------------------------------------------ history on the phone
+
+    private static JSONObject medians(List<Price> prices) throws Exception {
+        Map<String, List<Double>> by = new HashMap<>();
+        for (Price p : prices) {
+            String k = p.commodity.toLowerCase(Locale.US);
+            List<Double> l = by.get(k);
+            if (l == null) {
+                l = new ArrayList<>();
+                by.put(k, l);
+            }
+            l.add(p.modal);
+        }
+        JSONObject o = new JSONObject();
+        for (Map.Entry<String, List<Double>> e : by.entrySet()) {
+            List<Double> v = e.getValue();
+            Collections.sort(v);
+            o.put(e.getKey(), v.get(v.size() / 2));
+        }
+        return o;
+    }
+
+    private void addToHistory(List<Price> prices) {
+        Map<String, List<Price>> byDate = new HashMap<>();
+        for (Price p : prices) {
+            List<Price> l = byDate.get(p.date);
+            if (l == null) {
+                l = new ArrayList<>();
+                byDate.put(p.date, l);
+            }
+            l.add(p);
+        }
+        for (Map.Entry<String, List<Price>> e : byDate.entrySet()) {
+            try {
+                writeFile(new File(histDir, e.getKey() + ".json"), medians(e.getValue()).toString());
+            } catch (Exception ignored) {
+            }
+        }
+        loadHistory();
+    }
+
+    private void loadHistory() {
+        TreeMap<String, Map<String, Double>> h = new TreeMap<>();
+        File[] files = histDir.listFiles();
+        if (files != null) for (File f : files) {
+            String name = f.getName();
+            if (!name.endsWith(".json") || name.length() != 15) continue;
+            try {
+                JSONObject o = new JSONObject(readFile(f));
+                if (o.length() == 0) continue;
+                Map<String, Double> m = new HashMap<>();
+                JSONArray names = o.names();
+                for (int i = 0; names != null && i < names.length(); i++) {
+                    m.put(names.getString(i), o.getDouble(names.getString(i)));
+                }
+                h.put(name.substring(0, 10), m);
+            } catch (Exception ignored) {
+            }
+        }
+        history = h;
+    }
+
+    /** Last 14 days, then the 1st and 15th of each month back one year. */
+    private static List<String> wantedHistoryDays() {
+        List<String> out = new ArrayList<>();
+        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata"));
+        for (int i = 1; i <= 14; i++) {
+            Calendar d = (Calendar) c.clone();
+            d.add(Calendar.DAY_OF_YEAR, -i);
+            out.add(iso(d));
+        }
+        Calendar m = (Calendar) c.clone();
+        m.add(Calendar.DAY_OF_YEAR, -15);
+        for (int i = 0; i < 24; i++) {
+            Calendar d = (Calendar) m.clone();
+            d.set(Calendar.DAY_OF_MONTH, d.get(Calendar.DAY_OF_MONTH) >= 15 ? 15 : 1);
+            String s = iso(d);
+            if (!out.contains(s)) out.add(s);
+            m.add(Calendar.DAY_OF_YEAR, -15);
+        }
+        return out;
+    }
+
+    private static String iso(Calendar c) {
+        return String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+    }
+
+    // ------------------------------------------------------------ files
+
+    private String readAsset(String name) {
+        try (InputStream in = ctx.getAssets().open(name)) {
+            return readAll(in);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String readFile(File f) {
         if (!f.exists()) return null;
         try (InputStream in = new FileInputStream(f)) {
             return readAll(in);
@@ -127,8 +455,8 @@ final class Data {
         }
     }
 
-    private void write(String name, String content) {
-        try (FileOutputStream out = new FileOutputStream(new File(ctx.getFilesDir(), name))) {
+    private static void writeFile(File f, String content) {
+        try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(content.getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         }
@@ -142,14 +470,17 @@ final class Data {
         return bo.toString("UTF-8");
     }
 
-    // ------------------------------------------------------------ parsing
+    private void note(String s) {
+        log.add(s);
+        while (log.size() > 40) log.remove(0);
+    }
 
-    private synchronized void parseCrops(String json) throws Exception {
+    // ------------------------------------------------------------ crop table
+
+    private void parseCrops(String json) throws Exception {
         JSONObject o = new JSONObject(json);
-        cropsDraft = o.optString("status", "").toUpperCase(Locale.US).contains("DRAFT");
-        crops.clear();
-        intercrops.clear();
-        commodityToCrop.clear();
+        Map<String, Crop> cs = new LinkedHashMap<>();
+        List<Intercrop> ics = new ArrayList<>();
         JSONArray a = o.getJSONArray("crops");
         for (int i = 0; i < a.length(); i++) {
             JSONObject j = a.getJSONObject(i);
@@ -166,15 +497,12 @@ final class Data {
             c.refPrice = j.optDouble("ref_price", 0);
             c.risk = j.optDouble("risk", 0.4);
             JSONArray agm = j.optJSONArray("agm");
-            if (agm != null) for (int k = 0; k < agm.length(); k++) {
-                c.agm.add(agm.getString(k));
-                commodityToCrop.put(agm.getString(k).toLowerCase(Locale.US), c.id);
-            }
+            if (agm != null) for (int k = 0; k < agm.length(); k++) c.agm.add(agm.getString(k));
             JSONArray soils = j.optJSONArray("soils");
             if (soils != null) for (int k = 0; k < soils.length(); k++) c.soils.add(soils.getString(k));
             c.sow.addAll(months(j.optJSONArray("sow")));
             c.harvest.addAll(months(j.optJSONArray("harvest")));
-            crops.put(c.id, c);
+            cs.put(c.id, c);
         }
         JSONArray ic = o.optJSONArray("intercrops");
         if (ic != null) for (int i = 0; i < ic.length(); i++) {
@@ -186,8 +514,11 @@ final class Data {
             x.notes = j.optString("notes", "");
             x.mf = j.optDouble("mf", 0.9);
             x.inf = j.optDouble("if", 0.4);
-            intercrops.add(x);
+            ics.add(x);
         }
+        cropsDraft = o.optString("status", "").toUpperCase(Locale.US).contains("DRAFT");
+        crops = cs;
+        intercrops = ics;
     }
 
     private static List<int[]> months(JSONArray a) throws Exception {
@@ -202,130 +533,94 @@ final class Data {
         return out;
     }
 
-    private synchronized void parseApp(String json) throws Exception {
-        JSONObject o = new JSONObject(json);
-        lastDate = o.optString("last_date", "");
-        updated = o.optString("updated", "");
-        daysOfHistory = o.optInt("days_of_history", 0);
-        latest.clear();
-        JSONArray l = o.optJSONArray("latest");
-        if (l != null) for (int i = 0; i < l.length(); i++) {
-            JSONArray r = l.getJSONArray(i);
-            Price p = new Price();
-            p.district = r.getString(0);
-            p.market = r.getString(1);
-            p.commodity = r.getString(2);
-            p.variety = r.optString(3, "");
-            p.date = r.getString(4);
-            p.min = r.optDouble(5, 0);
-            p.max = r.optDouble(6, 0);
-            p.modal = r.optDouble(7, 0);
-            latest.add(p);
-        }
-        series.clear();
-        JSONObject s = o.optJSONObject("series");
-        if (s != null) {
-            JSONArray names = s.names();
-            if (names != null) for (int i = 0; i < names.length(); i++) {
-                String c = names.getString(i);
-                JSONArray pts = s.getJSONArray(c);
-                List<double[]> list = new ArrayList<>();
-                for (int k = 0; k < pts.length(); k++) {
-                    JSONArray p = pts.getJSONArray(k);
-                    list.add(new double[]{dayIndex(p.getString(0)), p.getDouble(1)});
-                }
-                series.put(c.toLowerCase(Locale.US), list);
-            }
-        }
-        monthly.clear();
-        JSONObject m = o.optJSONObject("monthly");
-        if (m != null) {
-            JSONArray names = m.names();
-            if (names != null) for (int i = 0; i < names.length(); i++) {
-                String c = names.getString(i);
-                JSONArray v = m.getJSONArray(c);
-                double[] arr = new double[12];
-                for (int k = 0; k < 12; k++) arr[k] = v.isNull(k) ? Double.NaN : v.getDouble(k);
-                monthly.put(c.toLowerCase(Locale.US), arr);
-            }
-        }
-    }
-
-    /** Days since 1970-01-01 for "YYYY-MM-DD". */
-    static double dayIndex(String iso) {
-        try {
-            int y = Integer.parseInt(iso.substring(0, 4));
-            int mo = Integer.parseInt(iso.substring(5, 7));
-            int d = Integer.parseInt(iso.substring(8, 10));
-            java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
-            c.clear();
-            c.set(y, mo - 1, d);
-            return Math.floor(c.getTimeInMillis() / 86400000.0);
-        } catch (Exception e) {
-            return 0;
-        }
-    }
-
     // ------------------------------------------------------------ queries
 
-    synchronized List<String> districts() {
+    List<String> districts() {
         List<String> out = new ArrayList<>();
-        for (Price p : latest) if (!out.contains(p.district)) out.add(p.district);
+        for (Price p : latest) if (!p.district.isEmpty() && !out.contains(p.district)) out.add(p.district);
         Collections.sort(out, (a, b) -> Places.hindi(a).compareTo(Places.hindi(b)));
         return out;
     }
 
     Crop cropFor(String commodity) {
-        String id = commodityToCrop.get(commodity.toLowerCase(Locale.US));
-        return id == null ? null : crops.get(id);
+        for (Crop c : crops.values()) for (String n : c.agm) if (n.equalsIgnoreCase(commodity)) return c;
+        return null;
     }
 
-    /** Statewide daily median series for a crop, merged across its Agmarknet names. */
-    synchronized List<double[]> seriesFor(Crop c) {
-        Map<Double, List<Double>> byDay = new HashMap<>();
-        for (String n : c.agm) {
-            List<double[]> s = series.get(n.toLowerCase(Locale.US));
-            if (s == null) continue;
-            for (double[] p : s) {
-                List<Double> l = byDay.get(p[0]);
-                if (l == null) {
-                    l = new ArrayList<>();
-                    byDay.put(p[0], l);
-                }
-                l.add(p[1]);
-            }
-        }
+    /** Statewide median price per day for a crop: [dayIndex, price]. */
+    List<double[]> seriesFor(Crop c) {
         List<double[]> out = new ArrayList<>();
-        for (Map.Entry<Double, List<Double>> e : byDay.entrySet()) {
+        for (Map.Entry<String, Map<String, Double>> e : history.entrySet()) {
             double sum = 0;
-            for (double v : e.getValue()) sum += v;
-            out.add(new double[]{e.getKey(), sum / e.getValue().size()});
+            int n = 0;
+            for (String name : c.agm) {
+                Double v = e.getValue().get(name.toLowerCase(Locale.US));
+                if (v != null) {
+                    sum += v;
+                    n++;
+                }
+            }
+            if (n > 0) out.add(new double[]{dayIndex(e.getKey()), sum / n});
         }
-        Collections.sort(out, (a, b) -> Double.compare(a[0], b[0]));
         return out;
     }
 
     /** 12 monthly medians (NaN where unknown). */
-    synchronized double[] monthlyFor(Crop c) {
+    double[] monthlyFor(Crop c) {
+        List<List<Double>> byMonth = new ArrayList<>();
+        for (int i = 0; i < 12; i++) byMonth.add(new ArrayList<>());
+        for (Map.Entry<String, Map<String, Double>> e : history.entrySet()) {
+            int m = Integer.parseInt(e.getKey().substring(5, 7)) - 1;
+            for (String name : c.agm) {
+                Double v = e.getValue().get(name.toLowerCase(Locale.US));
+                if (v != null) byMonth.get(m).add(v);
+            }
+        }
         double[] out = new double[12];
-        java.util.Arrays.fill(out, Double.NaN);
-        for (String n : c.agm) {
-            double[] m = monthly.get(n.toLowerCase(Locale.US));
-            if (m == null) continue;
-            for (int i = 0; i < 12; i++) if (Double.isNaN(out[i]) && !Double.isNaN(m[i])) out[i] = m[i];
+        for (int i = 0; i < 12; i++) {
+            List<Double> l = byMonth.get(i);
+            if (l.isEmpty()) {
+                out[i] = Double.NaN;
+            } else {
+                Collections.sort(l);
+                out[i] = l.get(l.size() / 2);
+            }
         }
         return out;
     }
 
-    /** Coefficient of variation of the daily series, or NaN if too short. */
+    /** Days covered by the stored history for this crop. */
+    int historyDays(Crop c) {
+        List<double[]> s = seriesFor(c);
+        if (s.size() < 2) return 0;
+        return (int) (s.get(s.size() - 1)[0] - s.get(0)[0]);
+    }
+
+    int historyDayCount() {
+        return history.size();
+    }
+
+    /** Coefficient of variation of the stored prices, or NaN if too few. */
     double volatility(Crop c) {
         List<double[]> s = seriesFor(c);
-        if (s.size() < 45) return Double.NaN;
+        if (s.size() < 12) return Double.NaN;
         double sum = 0, sq = 0;
         for (double[] p : s) sum += p[1];
         double mean = sum / s.size();
         for (double[] p : s) sq += (p[1] - mean) * (p[1] - mean);
         return mean > 0 ? Math.sqrt(sq / s.size()) / mean : Double.NaN;
+    }
+
+    static double dayIndex(String iso) {
+        try {
+            Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+            c.clear();
+            c.set(Integer.parseInt(iso.substring(0, 4)), Integer.parseInt(iso.substring(5, 7)) - 1,
+                    Integer.parseInt(iso.substring(8, 10)));
+            return Math.floor(c.getTimeInMillis() / 86400000.0);
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     // ------------------------------------------------------------ formatting
@@ -338,22 +633,15 @@ final class Data {
         return "₹" + String.format(Locale.US, "%.1f", perQuintal / 100.0) + "/किलो";
     }
 
+    static final String[] MONTH_SHORT = {"जन", "फर", "मार्च", "अप्रै", "मई", "जून", "जुला", "अग", "सितं", "अक्टू", "नवं", "दिसं"};
+    private static final String[] MONTH_FULL = {"जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"};
+
     static String dateHi(String iso) {
         if (iso == null || iso.length() < 10) return "";
-        String[] m = {"जनवरी", "फरवरी", "मार्च",
-                "अप्रैल", "मई", "जून", "जुलाई",
-                "अगस्त", "सितंबर", "अक्टूबर",
-                "नवंबर", "दिसंबर"};
         try {
-            int mo = Integer.parseInt(iso.substring(5, 7));
-            int d = Integer.parseInt(iso.substring(8, 10));
-            return d + " " + m[mo - 1];
+            return Integer.parseInt(iso.substring(8, 10)) + " " + MONTH_FULL[Integer.parseInt(iso.substring(5, 7)) - 1];
         } catch (Exception e) {
             return iso;
         }
     }
-
-    static final String[] MONTH_SHORT = {"जन", "फर", "मार्च", "अप्रै",
-            "मई", "जून", "जुला", "अग", "सितं",
-            "अक्टू", "नवं", "दिसं"};
 }

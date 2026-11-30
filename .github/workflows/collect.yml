@@ -1,17 +1,11 @@
-name: Collect mandi prices
+name: Collect mandi prices (manual only)
 
 on:
-  schedule:
-    - cron: '35 6 * * *'    # 12:05 IST
-    - cron: '35 13 * * *'   # 19:05 IST
   workflow_dispatch:
     inputs:
       backfill_days:
         description: 'Days of history to fill in'
         default: '45'
-  push:
-    branches: [ main ]
-    paths: [ 'collector/**', '.github/workflows/collect.yml' ]
 
 permissions:
   contents: write

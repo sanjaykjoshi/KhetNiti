@@ -6,8 +6,12 @@ A Hindi app for Haryana farmers:
 - **फसल योजना**: crop and intercrop plans (conservative, balanced and aggressive) for your land, soil and irrigation
 
 ## Data
-`collector/collect.py` runs twice a day on GitHub Actions. It pulls Haryana prices from the Government of India's open data (data.gov.in, Agmarknet) and saves the history to `data/raw/`. It also writes `data/app.json`, which the app downloads.
+data.gov.in only answers requests from India, so the **app fetches prices itself** on the phone. It gets today's Haryana prices, plus the last 14 days and two days a month for the past year, and keeps that history on the phone.
 
-The API key is stored as the repository secret `DATA_GOV_KEY` and never in code.
+The data.gov.in API key is entered once in the app on each phone and stored only there. It is never put in this repository or in the APK.
+
+`data/crops.json` (also bundled in the app) is the crop table: yield, cost, season, soils and intercrops. It's a draft awaiting expert validation.
+
+`collector/` is an optional collector for a computer in India (manual run only). It doesn't work on GitHub's servers.
 
 Prices are in ₹ per quintal, as reported by Agmarknet.

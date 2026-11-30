@@ -103,6 +103,10 @@ public class MainActivity extends Activity {
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         TextView title = text("खेतनीति", 24, Color.WHITE, true);
+        title.setOnLongClickListener(v -> {
+            showDiagnostics();
+            return true;
+        });
         titles.addView(title);
         subtitle = text("हरियाणा मंडी भाव और फसल योजना", 13, 0xDDFFFFFF, false);
         titles.addView(subtitle);
@@ -147,25 +151,75 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         if (loading) return;
+        if (!data.hasKey()) {
+            render();
+            return;
+        }
         loading = true;
         subtitle.setText("नए भाव ला रहे हैं…");
         new Thread(() -> {
-            Data fresh = new Data(this);
-            String err = null;
-            try {
-                fresh.refresh();
-            } catch (Exception e) {
-                err = e.getMessage();
-            }
-            final String problem = err;
+            data.refresh(msg -> ui.post(() -> subtitle.setText(msg)));
             ui.post(() -> {
                 loading = false;
-                if (problem == null) data = fresh;
-                else if (data.latest.isEmpty()) toast("इंटरनेट से भाव नहीं आ सके। दोबारा ⟳ दबाएँ।");
-                else toast("नए भाव नहीं आ सके, पुराने भाव दिखा रहे हैं");
+                if (data.latest.isEmpty()) toast("भाव नहीं आ सके। इंटरनेट देखकर ⟳ दबाएँ।");
                 render();
             });
         }).start();
+    }
+
+    /** One-time setup: the data.gov.in key is kept only on this phone. */
+    private View keySetup() {
+        LinearLayout c = cardBox();
+        c.addView(text("पहली बार सेटअप", 20, TEXT, true));
+        c.addView(text("सरकारी मंडी भाव (data.gov.in) के लिए एक मुफ़्त API key चाहिए। "
+                + "इसे एक बार डालें — यह सिर्फ़ इसी फ़ोन में रहती है।", 15, DIM, false));
+        EditText k = new EditText(this);
+        k.setHint("API key यहाँ चिपकाएँ");
+        k.setSingleLine(true);
+        k.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        c.addView(k);
+        TextView save = pill("सेव करें और भाव लाएँ", true);
+        save.setGravity(Gravity.CENTER);
+        save.setOnClickListener(v -> {
+            String key = k.getText().toString().trim();
+            if (key.length() < 20) {
+                toast("पूरी key डालें");
+                return;
+            }
+            prefs.edit().putString("api_key", key).apply();
+            refresh();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = px(10);
+        c.addView(save, lp);
+        c.addView(text("Key कहाँ मिलेगी: data.gov.in पर साइन-अप → My Account → API key.", 13, DIM, false));
+        return wrapCard(c);
+    }
+
+    private void showDiagnostics() {
+        StringBuilder sb = new StringBuilder();
+        String key = data.key();
+        sb.append("API key: ").append(key.isEmpty() ? "नहीं है" : "है (" + key.length() + " अक्षर)").append('\n');
+        sb.append("आज के भाव: ").append(data.latest.size()).append(" पंक्तियाँ, तारीख ").append(data.lastDate).append('\n');
+        sb.append("इतिहास: ").append(data.historyDayCount()).append(" दिन\n");
+        sb.append("फसलें: ").append(data.crops.size()).append("\n\nनमूना:\n").append(data.sampleRecord).append("\n\nलॉग:\n");
+        synchronized (data.log) {
+            for (String l : data.log) sb.append("• ").append(l).append('\n');
+        }
+        TextView t = text(sb.toString(), 12, TEXT, false);
+        t.setTextIsSelectable(true);
+        t.setPadding(px(18), px(12), px(18), px(12));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(t);
+        new AlertDialog.Builder(this)
+                .setTitle("डेटा जाँच")
+                .setView(sv)
+                .setPositiveButton("ठीक", null)
+                .setNeutralButton("Key बदलें", (d, w) -> {
+                    prefs.edit().remove("api_key").apply();
+                    render();
+                })
+                .show();
     }
 
     private void render() {
@@ -186,6 +240,10 @@ public class MainActivity extends Activity {
         scroll.addView(page);
         body.addView(scroll);
 
+        if (!data.hasKey() && tab != 2) {
+            page.addView(keySetup());
+            if (tab == 0) return;
+        }
         if (data.latest.isEmpty() && data.crops.isEmpty()) {
             page.addView(card(loading ? "भाव लाए जा रहे हैं…" : "अभी कोई भाव नहीं",
                     loading ? "पहली बार इंटरनेट चाहिए। एक पल रुकें।" : "इंटरनेट चालू करके ऊपर ⟳ दबाएँ।"));
@@ -481,7 +539,7 @@ public class MainActivity extends Activity {
         if (known >= 6) {
             mc.addView(text("आम तौर पर सबसे ऊँचा भाव: " + Data.MONTH_SHORT[bestM] + " में", 15, GREEN, true));
         } else {
-            mc.addView(text("अभी " + data.daysOfHistory + " दिन के आँकड़े हैं। पूरे साल का पैटर्न कुछ महीनों में बनेगा।", 13, DIM, false));
+            mc.addView(text("अभी " + data.historyDayCount() + " दिनों के भाव जमा हैं। ऐप खोलने पर पिछले साल के भाव धीरे-धीरे जुड़ते हैं।", 13, DIM, false));
         }
         if (!c.notes.isEmpty()) mc.addView(text("नोट: " + c.notes, 13, DIM, false));
         page.addView(wrapCard(mc));

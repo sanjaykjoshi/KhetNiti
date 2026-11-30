@@ -94,7 +94,7 @@ final class Planner {
         }
         if (n == 0) return c.refPrice;
         double hist = sum / n;
-        double w = Math.min(1.0, data.daysOfHistory / 365.0) * ((double) n / Math.max(1, harvestMonths.length));
+        double w = Math.min(1.0, data.historyDays(c) / 365.0) * ((double) n / Math.max(1, harvestMonths.length));
         return w * hist + (1 - w) * c.refPrice;
     }
 

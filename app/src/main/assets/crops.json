@@ -1,0 +1,961 @@
+{
+ "version": 1,
+ "status": "DRAFT - to be validated",
+ "crops": [
+  {
+   "id": "tomato",
+   "hi": "टमाटर",
+   "en": "Tomato",
+   "agm": [
+    "Tomato"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi",
+    "kharif"
+   ],
+   "sow": [
+    [
+     7,
+     8
+    ],
+    [
+     11,
+     12
+    ]
+   ],
+   "harvest": [
+    [
+     10,
+     11,
+     12
+    ],
+    [
+     3,
+     4,
+     5
+    ]
+   ],
+   "days": 150,
+   "yield": 160.0,
+   "cost": 80000.0,
+   "ref_price": 1200.0,
+   "risk": 0.55,
+   "water": "high",
+   "soils": [
+    "loam",
+    "sandy loam",
+    "clay loam"
+   ],
+   "notes": "Staking improves yield; BBY crop"
+  },
+  {
+   "id": "onion",
+   "hi": "प्याज",
+   "en": "Onion",
+   "agm": [
+    "Onion"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     12,
+     1
+    ]
+   ],
+   "harvest": [
+    [
+     4,
+     5
+    ]
+   ],
+   "days": 150,
+   "yield": 110.0,
+   "cost": 60000.0,
+   "ref_price": 1500.0,
+   "risk": 0.45,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "sandy loam"
+   ],
+   "notes": "Stores well; can hold for better price; BBY crop"
+  },
+  {
+   "id": "potato",
+   "hi": "आलू",
+   "en": "Potato",
+   "agm": [
+    "Potato"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     10
+    ]
+   ],
+   "harvest": [
+    [
+     1,
+     2
+    ]
+   ],
+   "days": 100,
+   "yield": 110.0,
+   "cost": 70000.0,
+   "ref_price": 1000.0,
+   "risk": 0.45,
+   "water": "medium",
+   "soils": [
+    "sandy loam",
+    "loam"
+   ],
+   "notes": "Cold storage option; BBY crop"
+  },
+  {
+   "id": "cauliflower",
+   "hi": "फूलगोभी",
+   "en": "Cauliflower",
+   "agm": [
+    "Cauliflower"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi",
+    "kharif"
+   ],
+   "sow": [
+    [
+     8,
+     9,
+     10
+    ]
+   ],
+   "harvest": [
+    [
+     10,
+     11,
+     12,
+     1,
+     2
+    ]
+   ],
+   "days": 100,
+   "yield": 90.0,
+   "cost": 55000.0,
+   "ref_price": 1200.0,
+   "risk": 0.4,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "clay loam",
+    "sandy loam"
+   ],
+   "notes": "Early/mid/late varieties spread harvest; BBY crop"
+  },
+  {
+   "id": "cabbage",
+   "hi": "पत्तागोभी",
+   "en": "Cabbage",
+   "agm": [
+    "Cabbage"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     9,
+     10
+    ]
+   ],
+   "harvest": [
+    [
+     12,
+     1,
+     2
+    ]
+   ],
+   "days": 100,
+   "yield": 120.0,
+   "cost": 50000.0,
+   "ref_price": 900.0,
+   "risk": 0.45,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "clay loam"
+   ],
+   "notes": "BBY crop"
+  },
+  {
+   "id": "okra",
+   "hi": "भिंडी",
+   "en": "Okra (Ladyfinger)",
+   "agm": [
+    "Bhindi(Ladies Finger)",
+    "Bhindi"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "zaid",
+    "kharif"
+   ],
+   "sow": [
+    [
+     2,
+     3
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "harvest": [
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     8,
+     9,
+     10
+    ]
+   ],
+   "days": 110,
+   "yield": 45.0,
+   "cost": 40000.0,
+   "ref_price": 2000.0,
+   "risk": 0.35,
+   "water": "medium",
+   "soils": [
+    "sandy loam",
+    "loam"
+   ],
+   "notes": "BBY crop"
+  },
+  {
+   "id": "chilli",
+   "hi": "हरी मिर्च",
+   "en": "Green Chilli",
+   "agm": [
+    "Green Chilli",
+    "Chili Red"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "zaid",
+    "kharif"
+   ],
+   "sow": [
+    [
+     2,
+     3
+    ],
+    [
+     7
+    ]
+   ],
+   "harvest": [
+    [
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    [
+     9,
+     10,
+     11,
+     12
+    ]
+   ],
+   "days": 180,
+   "yield": 40.0,
+   "cost": 60000.0,
+   "ref_price": 2500.0,
+   "risk": 0.4,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "sandy loam"
+   ],
+   "notes": "BBY crop"
+  },
+  {
+   "id": "bottlegourd",
+   "hi": "लौकी",
+   "en": "Bottle Gourd",
+   "agm": [
+    "Bottle gourd"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "zaid",
+    "kharif"
+   ],
+   "sow": [
+    [
+     2,
+     3
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "harvest": [
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     8,
+     9,
+     10
+    ]
+   ],
+   "days": 120,
+   "yield": 120.0,
+   "cost": 40000.0,
+   "ref_price": 1000.0,
+   "risk": 0.4,
+   "water": "medium",
+   "soils": [
+    "sandy loam",
+    "loam"
+   ],
+   "notes": "Trellis raises yield; BBY crop"
+  },
+  {
+   "id": "bittergourd",
+   "hi": "करेला",
+   "en": "Bitter Gourd",
+   "agm": [
+    "Bitter gourd"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "zaid",
+    "kharif"
+   ],
+   "sow": [
+    [
+     2,
+     3
+    ],
+    [
+     6,
+     7
+    ]
+   ],
+   "harvest": [
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     8,
+     9,
+     10
+    ]
+   ],
+   "days": 120,
+   "yield": 50.0,
+   "cost": 45000.0,
+   "ref_price": 2200.0,
+   "risk": 0.35,
+   "water": "medium",
+   "soils": [
+    "sandy loam",
+    "loam"
+   ],
+   "notes": "BBY crop"
+  },
+  {
+   "id": "radish",
+   "hi": "मूली",
+   "en": "Radish",
+   "agm": [
+    "Raddish",
+    "Radish"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     9,
+     10,
+     11,
+     12,
+     1
+    ]
+   ],
+   "harvest": [
+    [
+     10,
+     11,
+     12,
+     1,
+     2
+    ]
+   ],
+   "days": 50,
+   "yield": 80.0,
+   "cost": 25000.0,
+   "ref_price": 700.0,
+   "risk": 0.5,
+   "water": "low",
+   "soils": [
+    "sandy loam",
+    "loam",
+    "sandy"
+   ],
+   "notes": "Short crop; good intercrop; BBY crop"
+  },
+  {
+   "id": "carrot",
+   "hi": "गाजर",
+   "en": "Carrot",
+   "agm": [
+    "Carrot"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     9,
+     10
+    ]
+   ],
+   "harvest": [
+    [
+     12,
+     1,
+     2
+    ]
+   ],
+   "days": 100,
+   "yield": 90.0,
+   "cost": 35000.0,
+   "ref_price": 1200.0,
+   "risk": 0.4,
+   "water": "low",
+   "soils": [
+    "sandy loam",
+    "loam",
+    "sandy"
+   ],
+   "notes": "BBY crop"
+  },
+  {
+   "id": "peas",
+   "hi": "मटर",
+   "en": "Green Peas",
+   "agm": [
+    "Peas Wet",
+    "Peas(Dry)",
+    "Green Peas"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     10,
+     11
+    ]
+   ],
+   "harvest": [
+    [
+     1,
+     2
+    ]
+   ],
+   "days": 100,
+   "yield": 35.0,
+   "cost": 35000.0,
+   "ref_price": 2500.0,
+   "risk": 0.35,
+   "water": "low",
+   "soils": [
+    "loam",
+    "clay loam",
+    "sandy loam"
+   ],
+   "notes": "Fixes nitrogen; BBY crop"
+  },
+  {
+   "id": "capsicum",
+   "hi": "शिमला मिर्च",
+   "en": "Capsicum",
+   "agm": [
+    "Capsicum"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi",
+    "zaid"
+   ],
+   "sow": [
+    [
+     10
+    ],
+    [
+     2
+    ]
+   ],
+   "harvest": [
+    [
+     1,
+     2,
+     3,
+     4
+    ],
+    [
+     5,
+     6,
+     7
+    ]
+   ],
+   "days": 150,
+   "yield": 60.0,
+   "cost": 70000.0,
+   "ref_price": 2500.0,
+   "risk": 0.4,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "sandy loam"
+   ],
+   "notes": "Much higher yield under net house; BBY crop"
+  },
+  {
+   "id": "brinjal",
+   "hi": "बैंगन",
+   "en": "Brinjal",
+   "agm": [
+    "Brinjal"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "kharif",
+    "zaid"
+   ],
+   "sow": [
+    [
+     7
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "harvest": [
+    [
+     9,
+     10,
+     11,
+     12,
+     1,
+     2
+    ],
+    [
+     5,
+     6,
+     7,
+     8
+    ]
+   ],
+   "days": 180,
+   "yield": 120.0,
+   "cost": 50000.0,
+   "ref_price": 1200.0,
+   "risk": 0.4,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "clay loam",
+    "sandy loam"
+   ],
+   "notes": "BBY crop"
+  },
+  {
+   "id": "garlic",
+   "hi": "लहसुन",
+   "en": "Garlic",
+   "agm": [
+    "Garlic"
+   ],
+   "type": "vegetable",
+   "seasons": [
+    "rabi"
+   ],
+   "sow": [
+    [
+     10
+    ]
+   ],
+   "harvest": [
+    [
+     3,
+     4
+    ]
+   ],
+   "days": 170,
+   "yield": 40.0,
+   "cost": 70000.0,
+   "ref_price": 6000.0,
+   "risk": 0.55,
+   "water": "low",
+   "soils": [
+    "loam",
+    "clay loam"
+   ],
+   "notes": "High value; stores well; BBY crop"
+  },
+  {
+   "id": "turmeric",
+   "hi": "हल्दी",
+   "en": "Turmeric",
+   "agm": [
+    "Turmeric"
+   ],
+   "type": "spice",
+   "seasons": [
+    "kharif"
+   ],
+   "sow": [
+    [
+     4,
+     5
+    ]
+   ],
+   "harvest": [
+    [
+     1,
+     2
+    ]
+   ],
+   "days": 270,
+   "yield": 100.0,
+   "cost": 80000.0,
+   "ref_price": 1500.0,
+   "risk": 0.4,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "sandy loam"
+   ],
+   "notes": "Shade tolerant; good in young orchards; BBY crop"
+  },
+  {
+   "id": "kinnow",
+   "hi": "किन्नू",
+   "en": "Kinnow",
+   "agm": [
+    "Kinnow",
+    "Orange"
+   ],
+   "type": "fruit",
+   "seasons": [
+    "perennial"
+   ],
+   "sow": [
+    [
+     7,
+     8,
+     9
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "harvest": [
+    [
+     12,
+     1,
+     2
+    ]
+   ],
+   "days": 365,
+   "yield": 100.0,
+   "cost": 60000.0,
+   "ref_price": 2500.0,
+   "risk": 0.3,
+   "water": "medium",
+   "soils": [
+    "sandy loam",
+    "loam"
+   ],
+   "notes": "Bears from year 4; yield/cost are per year at bearing; BBY crop"
+  },
+  {
+   "id": "guava",
+   "hi": "अमरूद",
+   "en": "Guava",
+   "agm": [
+    "Guava"
+   ],
+   "type": "fruit",
+   "seasons": [
+    "perennial"
+   ],
+   "sow": [
+    [
+     7,
+     8,
+     9
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "harvest": [
+    [
+     8,
+     9,
+     10
+    ],
+    [
+     12,
+     1,
+     2
+    ]
+   ],
+   "days": 365,
+   "yield": 80.0,
+   "cost": 40000.0,
+   "ref_price": 2000.0,
+   "risk": 0.3,
+   "water": "medium",
+   "soils": [
+    "sandy loam",
+    "loam",
+    "sandy"
+   ],
+   "notes": "Bears from year 3; BBY crop"
+  },
+  {
+   "id": "mango",
+   "hi": "आम",
+   "en": "Mango",
+   "agm": [
+    "Mango"
+   ],
+   "type": "fruit",
+   "seasons": [
+    "perennial"
+   ],
+   "sow": [
+    [
+     7,
+     8
+    ]
+   ],
+   "harvest": [
+    [
+     6,
+     7
+    ]
+   ],
+   "days": 365,
+   "yield": 40.0,
+   "cost": 40000.0,
+   "ref_price": 3500.0,
+   "risk": 0.3,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "sandy loam"
+   ],
+   "notes": "Bears from year 5; BBY crop"
+  },
+  {
+   "id": "litchi",
+   "hi": "लीची",
+   "en": "Litchi",
+   "agm": [
+    "Litchi"
+   ],
+   "type": "fruit",
+   "seasons": [
+    "perennial"
+   ],
+   "sow": [
+    [
+     7,
+     8
+    ]
+   ],
+   "harvest": [
+    [
+     5,
+     6
+    ]
+   ],
+   "days": 365,
+   "yield": 30.0,
+   "cost": 50000.0,
+   "ref_price": 6000.0,
+   "risk": 0.35,
+   "water": "high",
+   "soils": [
+    "loam"
+   ],
+   "notes": "Only in suitable belts (e.g. Yamunanagar); BBY crop"
+  },
+  {
+   "id": "plum",
+   "hi": "आलूबुखारा",
+   "en": "Plum",
+   "agm": [
+    "Plum"
+   ],
+   "type": "fruit",
+   "seasons": [
+    "perennial"
+   ],
+   "sow": [
+    [
+     1,
+     2
+    ]
+   ],
+   "harvest": [
+    [
+     5,
+     6
+    ]
+   ],
+   "days": 365,
+   "yield": 40.0,
+   "cost": 45000.0,
+   "ref_price": 4000.0,
+   "risk": 0.35,
+   "water": "medium",
+   "soils": [
+    "loam",
+    "sandy loam"
+   ],
+   "notes": "BBY crop"
+  }
+ ],
+ "intercrops": [
+  {
+   "main": "cauliflower",
+   "inter": "radish",
+   "mf": 0.95,
+   "if": 0.4,
+   "season": "rabi",
+   "notes": "Radish between cauliflower rows; harvested before gobhi spreads"
+  },
+  {
+   "main": "cabbage",
+   "inter": "radish",
+   "mf": 0.95,
+   "if": 0.4,
+   "season": "rabi",
+   "notes": "Radish between cabbage rows"
+  },
+  {
+   "main": "potato",
+   "inter": "radish",
+   "mf": 0.95,
+   "if": 0.3,
+   "season": "rabi",
+   "notes": "Radish on ridges' sides (check locally)"
+  },
+  {
+   "main": "garlic",
+   "inter": "radish",
+   "mf": 0.95,
+   "if": 0.35,
+   "season": "rabi",
+   "notes": "Radish in early growth window"
+  },
+  {
+   "main": "okra",
+   "inter": "bittergourd",
+   "mf": 0.9,
+   "if": 0.4,
+   "season": "zaid",
+   "notes": "Bitter gourd on border/trellis"
+  },
+  {
+   "main": "chilli",
+   "inter": "onion",
+   "mf": 0.9,
+   "if": 0.4,
+   "season": "rabi",
+   "notes": "Chilli transplanting into onion field (relay)"
+  },
+  {
+   "main": "kinnow",
+   "inter": "peas",
+   "mf": 1.0,
+   "if": 0.8,
+   "season": "rabi",
+   "notes": "Young orchard (years 1-3): peas between rows"
+  },
+  {
+   "main": "kinnow",
+   "inter": "okra",
+   "mf": 1.0,
+   "if": 0.8,
+   "season": "zaid",
+   "notes": "Young orchard: okra between rows"
+  },
+  {
+   "main": "guava",
+   "inter": "peas",
+   "mf": 1.0,
+   "if": 0.8,
+   "season": "rabi",
+   "notes": "Young orchard: peas between rows"
+  },
+  {
+   "main": "guava",
+   "inter": "turmeric",
+   "mf": 1.0,
+   "if": 0.7,
+   "season": "kharif",
+   "notes": "Turmeric tolerates partial shade"
+  },
+  {
+   "main": "mango",
+   "inter": "turmeric",
+   "mf": 1.0,
+   "if": 0.7,
+   "season": "kharif",
+   "notes": "Turmeric under young mango"
+  },
+  {
+   "main": "mango",
+   "inter": "bottlegourd",
+   "mf": 1.0,
+   "if": 0.7,
+   "season": "zaid",
+   "notes": "Young orchard: gourds between rows"
+  }
+ ]
+}
