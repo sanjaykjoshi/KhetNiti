@@ -24,10 +24,18 @@ HISTORY = "35985678-0d79-46b4-9ed6-6f13308a1d24"    # variety-wise daily prices 
 BASE = "https://api.data.gov.in/resource/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
+START = time.time()
+BUDGET = 22 * 60  # seconds; the job must finish and save in time
+
+
+def time_left():
+    return BUDGET - (time.time() - START)
+
+
 FIELDS = ["date", "district", "market", "commodity", "variety", "grade", "min", "max", "modal"]
 
 
-def get(resource, params, tries=4):
+def get(resource, params, tries=2):
     q = {"api-key": KEY, "format": "json"}
     q.update(params)
     url = BASE + resource + "?" + urllib.parse.urlencode(q)
@@ -35,11 +43,11 @@ def get(resource, params, tries=4):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "KhetNiti/1.0"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=40) as r:
                 return json.loads(r.read().decode("utf-8"))
         except Exception as e:  # noqa
             last = e
-            time.sleep(5 * (i + 1))
+            time.sleep(3)
     raise RuntimeError(f"{resource}: {last}")
 
 
@@ -88,7 +96,7 @@ def to_row(rec):
 
 def fetch_all(resource, filters, page=1000, cap=50000):
     out, offset = [], 0
-    while offset < cap:
+    while offset < cap and time_left() > 60:
         params = {"limit": page, "offset": offset}
         params.update(filters)
         d = get(resource, params)
@@ -105,6 +113,8 @@ def state_filters(resource):
     """The two resources name their filter fields differently; find one that works."""
     for f in ({"filters[state.keyword]": STATE}, {"filters[state]": STATE},
               {"filters[State]": STATE}, {"filters[State.keyword]": STATE}):
+        if time_left() < 120:
+            break
         try:
             d = get(resource, dict(f, limit=1))
             if d.get("records") and int(d.get("total", 0) or 0) > 0:
@@ -161,14 +171,16 @@ def backfill(rows, filters, days):
         day = today - dt.timedelta(days=i)
         if day.isoformat() in have:
             continue
-        if time.time() - start > 25 * 60:  # stay well inside the job time limit
+        if time_left() < 120:
             break
         f = dict(filters)
         f["filters[Arrival_Date]"] = day.strftime("%d/%m/%Y")
         try:
             added += add(rows, fetch_all(HISTORY, f, cap=5000))
         except Exception as e:
-            print("backfill", day, e)
+            print("backfill", day, e, flush=True)
+        if i % 5 == 0:
+            persist(rows, {"backfill_progress_days": i})
     return added
 
 
@@ -221,35 +233,48 @@ def build_app_json(rows):
     }
 
 
+def persist(rows, probe):
+    save(rows)
+    app = build_app_json(rows)
+    with open(os.path.join(ROOT, "data", "app.json"), "w", encoding="utf-8") as fh:
+        json.dump(app, fh, ensure_ascii=False, separators=(",", ":"))
+    probe = dict(probe)
+    probe["rows_total"] = len(rows)
+    probe["last_date"] = app.get("last_date")
+    probe["commodities"] = len(app.get("series", {}))
+    probe["elapsed_s"] = round(time.time() - START)
+    with open(os.path.join(ROOT, "data", "probe.json"), "w", encoding="utf-8") as fh:
+        json.dump(probe, fh, ensure_ascii=False, indent=1)
+    print(json.dumps({k: v for k, v in probe.items() if "sample" not in k}), flush=True)
+
+
 def main():
     if not KEY:
         sys.exit("DATA_GOV_KEY secret is missing")
     probe = {"time": dt.datetime.utcnow().isoformat() + "Z"}
     rows = load_existing()
 
-    f_daily, sample = state_filters(DAILY)
-    probe["daily_filter"] = f_daily
-    probe["daily_sample"] = (sample or {}).get("records", [])[:2]
-    if f_daily:
-        probe["daily_added"] = add(rows, fetch_all(DAILY, f_daily))
+    try:
+        f_daily, sample = state_filters(DAILY)
+        probe["daily_filter"] = f_daily
+        probe["daily_sample"] = (sample or {}).get("records", [])[:2]
+        if f_daily:
+            probe["daily_added"] = add(rows, fetch_all(DAILY, f_daily))
+    except Exception as e:
+        probe["daily_error"] = str(e)
+    persist(rows, probe)
 
-    f_hist, hsample = state_filters(HISTORY)
-    probe["history_filter"] = f_hist
-    probe["history_sample"] = (hsample or {}).get("records", [])[:2]
     days = int(os.environ.get("BACKFILL_DAYS", "45"))
-    if f_hist and days > 0:
-        probe["history_added"] = backfill(rows, f_hist, days)
-
-    save(rows)
-    app = build_app_json(rows)
-    with open(os.path.join(ROOT, "data", "app.json"), "w", encoding="utf-8") as fh:
-        json.dump(app, fh, ensure_ascii=False, separators=(",", ":"))
-    probe["rows_total"] = len(rows)
-    probe["last_date"] = app.get("last_date")
-    probe["commodities"] = len(app.get("series", {}))
-    with open(os.path.join(ROOT, "data", "probe.json"), "w", encoding="utf-8") as fh:
-        json.dump(probe, fh, ensure_ascii=False, indent=1)
-    print(json.dumps({k: v for k, v in probe.items() if "sample" not in k}, indent=1))
+    if days > 0 and time_left() > 180:
+        try:
+            f_hist, hsample = state_filters(HISTORY)
+            probe["history_filter"] = f_hist
+            probe["history_sample"] = (hsample or {}).get("records", [])[:2]
+            if f_hist:
+                probe["history_added"] = backfill(rows, f_hist, days)
+        except Exception as e:
+            probe["history_error"] = str(e)
+    persist(rows, probe)
 
 
 if __name__ == "__main__":

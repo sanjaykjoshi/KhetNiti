@@ -1,0 +1,13 @@
+main,inter,main_yield_factor,inter_yield_factor,season,notes
+cauliflower,radish,0.95,0.40,rabi,Radish between cauliflower rows; harvested before gobhi spreads
+cabbage,radish,0.95,0.40,rabi,Radish between cabbage rows
+potato,radish,0.95,0.30,rabi,Radish on ridges' sides (check locally)
+garlic,radish,0.95,0.35,rabi,Radish in early growth window
+okra,bittergourd,0.90,0.40,zaid,Bitter gourd on border/trellis
+chilli,onion,0.90,0.40,rabi,Chilli transplanting into onion field (relay)
+kinnow,peas,1.00,0.80,rabi,Young orchard (years 1-3): peas between rows
+kinnow,okra,1.00,0.80,zaid,Young orchard: okra between rows
+guava,peas,1.00,0.80,rabi,Young orchard: peas between rows
+guava,turmeric,1.00,0.70,kharif,Turmeric tolerates partial shade
+mango,turmeric,1.00,0.70,kharif,Turmeric under young mango
+mango,bottlegourd,1.00,0.70,zaid,Young orchard: gourds between rows

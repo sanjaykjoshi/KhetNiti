@@ -1,0 +1,22 @@
+id,name_hi,name_en,agmarknet_names,type,season,sow_months,harvest_months,duration_days,yield_q_per_acre,cost_rs_per_acre,ref_price_rs_per_q,price_risk,water_need,soils,notes
+tomato,टमाटर,Tomato,Tomato,vegetable,rabi|kharif,7-8|11-12,10-12|3-5,150,160,80000,1200,0.55,high,loam|sandy loam|clay loam,Staking improves yield; BBY crop
+onion,प्याज,Onion,Onion,vegetable,rabi,12-1,4-5,150,110,60000,1500,0.45,medium,loam|sandy loam,Stores well; can hold for better price; BBY crop
+potato,आलू,Potato,Potato,vegetable,rabi,10,1-2,100,110,70000,1000,0.45,medium,sandy loam|loam,Cold storage option; BBY crop
+cauliflower,फूलगोभी,Cauliflower,Cauliflower,vegetable,rabi|kharif,8-10,10-2,100,90,55000,1200,0.40,medium,loam|clay loam|sandy loam,Early/mid/late varieties spread harvest; BBY crop
+cabbage,पत्तागोभी,Cabbage,Cabbage,vegetable,rabi,9-10,12-2,100,120,50000,900,0.45,medium,loam|clay loam,BBY crop
+okra,भिंडी,Okra (Ladyfinger),Bhindi(Ladies Finger)|Bhindi,vegetable,zaid|kharif,2-3|6-7,4-6|8-10,110,45,40000,2000,0.35,medium,sandy loam|loam,BBY crop
+chilli,हरी मिर्च,Green Chilli,Green Chilli|Chili Red,vegetable,zaid|kharif,2-3|7,5-10|9-12,180,40,60000,2500,0.40,medium,loam|sandy loam,BBY crop
+bottlegourd,लौकी,Bottle Gourd,Bottle gourd,vegetable,zaid|kharif,2-3|6-7,4-6|8-10,120,120,40000,1000,0.40,medium,sandy loam|loam,Trellis raises yield; BBY crop
+bittergourd,करेला,Bitter Gourd,Bitter gourd,vegetable,zaid|kharif,2-3|6-7,4-6|8-10,120,50,45000,2200,0.35,medium,sandy loam|loam,BBY crop
+radish,मूली,Radish,Raddish|Radish,vegetable,rabi,9-1,10-2,50,80,25000,700,0.50,low,sandy loam|loam|sandy,Short crop; good intercrop; BBY crop
+carrot,गाजर,Carrot,Carrot,vegetable,rabi,9-10,12-2,100,90,35000,1200,0.40,low,sandy loam|loam|sandy,BBY crop
+peas,मटर,Green Peas,Peas Wet|Peas(Dry)|Green Peas,vegetable,rabi,10-11,1-2,100,35,35000,2500,0.35,low,loam|clay loam|sandy loam,Fixes nitrogen; BBY crop
+capsicum,शिमला मिर्च,Capsicum,Capsicum,vegetable,rabi|zaid,10|2,1-4|5-7,150,60,70000,2500,0.40,medium,loam|sandy loam,Much higher yield under net house; BBY crop
+brinjal,बैंगन,Brinjal,Brinjal,vegetable,kharif|zaid,7|2-3,9-2|5-8,180,120,50000,1200,0.40,medium,loam|clay loam|sandy loam,BBY crop
+garlic,लहसुन,Garlic,Garlic,vegetable,rabi,10,3-4,170,40,70000,6000,0.55,low,loam|clay loam,High value; stores well; BBY crop
+turmeric,हल्दी,Turmeric,Turmeric,spice,kharif,4-5,1-2,270,100,80000,1500,0.40,medium,loam|sandy loam,Shade tolerant; good in young orchards; BBY crop
+kinnow,किन्नू,Kinnow,Kinnow|Orange,fruit,perennial,7-9|2-3,12-2,365,100,60000,2500,0.30,medium,sandy loam|loam,Bears from year 4; yield/cost are per year at bearing; BBY crop
+guava,अमरूद,Guava,Guava,fruit,perennial,7-9|2-3,8-10|12-2,365,80,40000,2000,0.30,medium,sandy loam|loam|sandy,Bears from year 3; BBY crop
+mango,आम,Mango,Mango,fruit,perennial,7-8,6-7,365,40,40000,3500,0.30,medium,loam|sandy loam,Bears from year 5; BBY crop
+litchi,लीची,Litchi,Litchi,fruit,perennial,7-8,5-6,365,30,50000,6000,0.35,high,loam,Only in suitable belts (e.g. Yamunanagar); BBY crop
+plum,आलूबुखारा,Plum,Plum,fruit,perennial,1-2,5-6,365,40,45000,4000,0.35,medium,loam|sandy loam,BBY crop
