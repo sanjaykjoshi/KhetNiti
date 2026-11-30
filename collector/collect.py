@@ -109,8 +109,18 @@ def fetch_all(resource, filters, page=1000, cap=50000):
     return out
 
 
+ERRORS = []
+
+
 def state_filters(resource):
     """The two resources name their filter fields differently; find one that works."""
+    # First a plain call with no filter: shows whether the API answers at all.
+    try:
+        d = get(resource, {"limit": 1})
+        ERRORS.append({"resource": resource, "plain_total": d.get("total"), "keys": list(d.keys())[:12],
+                       "message": d.get("message") or d.get("error")})
+    except Exception as e:
+        ERRORS.append({"resource": resource, "plain_error": str(e)[:300]})
     for f in ({"filters[state.keyword]": STATE}, {"filters[state]": STATE},
               {"filters[State]": STATE}, {"filters[State.keyword]": STATE}):
         if time_left() < 120:
@@ -119,8 +129,9 @@ def state_filters(resource):
             d = get(resource, dict(f, limit=1))
             if d.get("records") and int(d.get("total", 0) or 0) > 0:
                 return f, d
-        except Exception:
-            pass
+            ERRORS.append({"filter": f, "total": d.get("total"), "message": d.get("message")})
+        except Exception as e:
+            ERRORS.append({"filter": f, "error": str(e)[:300]})
     return None, None
 
 
@@ -243,6 +254,7 @@ def persist(rows, probe):
     probe["last_date"] = app.get("last_date")
     probe["commodities"] = len(app.get("series", {}))
     probe["elapsed_s"] = round(time.time() - START)
+    probe["errors"] = ERRORS[-12:]
     with open(os.path.join(ROOT, "data", "probe.json"), "w", encoding="utf-8") as fh:
         json.dump(probe, fh, ensure_ascii=False, indent=1)
     print(json.dumps({k: v for k, v in probe.items() if "sample" not in k}), flush=True)
