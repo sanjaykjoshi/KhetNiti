@@ -1,10 +1,69 @@
 {
- "time": "2026-11-30T07:36:35.781969Z",
+ "time": "2026-11-30T08:14:03.319444Z",
  "daily_filter": null,
  "daily_sample": [],
  "history_filter": null,
  "history_sample": [],
  "rows_total": 0,
  "last_date": null,
- "commodities": 0
+ "commodities": 0,
+ "elapsed_s": 707,
+ "errors": [
+  {
+   "resource": "9ef84268-d588-465a-a308-a864a43d0070",
+   "plain_error": "9ef84268-d588-465a-a308-a864a43d0070: <urlopen error [Errno 111] Connection refused>"
+  },
+  {
+   "filter": {
+    "filters[state.keyword]": "Haryana"
+   },
+   "error": "9ef84268-d588-465a-a308-a864a43d0070: <urlopen error timed out>"
+  },
+  {
+   "filter": {
+    "filters[state]": "Haryana"
+   },
+   "error": "9ef84268-d588-465a-a308-a864a43d0070: <urlopen error [Errno 111] Connection refused>"
+  },
+  {
+   "filter": {
+    "filters[State]": "Haryana"
+   },
+   "error": "9ef84268-d588-465a-a308-a864a43d0070: <urlopen error timed out>"
+  },
+  {
+   "filter": {
+    "filters[State.keyword]": "Haryana"
+   },
+   "error": "9ef84268-d588-465a-a308-a864a43d0070: <urlopen error timed out>"
+  },
+  {
+   "resource": "35985678-0d79-46b4-9ed6-6f13308a1d24",
+   "plain_error": "35985678-0d79-46b4-9ed6-6f13308a1d24: <urlopen error timed out>"
+  },
+  {
+   "filter": {
+    "filters[state.keyword]": "Haryana"
+   },
+   "error": "35985678-0d79-46b4-9ed6-6f13308a1d24: <urlopen error timed out>"
+  },
+  {
+   "filter": {
+    "filters[state]": "Haryana"
+   },
+   "error": "35985678-0d79-46b4-9ed6-6f13308a1d24: <urlopen error timed out>"
+  },
+  {
+   "filter": {
+    "filters[State]": "Haryana"
+   },
+   "error": "35985678-0d79-46b4-9ed6-6f13308a1d24: <urlopen error timed out>"
+  },
+  {
+   "filter": {
+    "filters[State.keyword]": "Haryana"
+   },
+   "error": "35985678-0d79-46b4-9ed6-6f13308a1d24: <urlopen error timed out>"
+  }
+ ]
 }
