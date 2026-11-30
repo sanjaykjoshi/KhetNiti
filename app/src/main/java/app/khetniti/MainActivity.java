@@ -85,7 +85,93 @@ public class MainActivity extends Activity {
         data = new Data(this);
         data.loadCached();
         render();
+        if (!takeKeyFrom(getIntent())) refresh();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        takeKeyFrom(intent);
+    }
+
+    // ------------------------------------------------------------ setup message
+
+    private static final java.util.regex.Pattern KEY = java.util.regex.Pattern.compile("\\b([0-9a-fA-F]{40,64})\\b");
+    private boolean askedClipboard;
+
+    private static String findKey(CharSequence text) {
+        if (text == null) return null;
+        java.util.regex.Matcher m = KEY.matcher(text);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** Key from a shared message or a khetniti://setup?key= link. */
+    private boolean takeKeyFrom(android.content.Intent intent) {
+        if (intent == null) return false;
+        String key = null;
+        if (android.content.Intent.ACTION_SEND.equals(intent.getAction())) {
+            key = findKey(intent.getStringExtra(android.content.Intent.EXTRA_TEXT));
+        } else if (android.content.Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            key = findKey(intent.getData().getQueryParameter("key"));
+        }
+        if (key == null) return false;
+        saveKey(key);
+        return true;
+    }
+
+    private void saveKey(String key) {
+        prefs.edit().putString("api_key", key.trim()).apply();
+        toast("सेटअप हो गया! भाव ला रहे हैं…");
         refresh();
+    }
+
+    /** On opening, offer a key the farmer has just copied from WhatsApp. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus || askedClipboard || data == null || data.hasKey()) return;
+        String key = clipboardKey();
+        if (key == null) return;
+        askedClipboard = true;
+        new AlertDialog.Builder(this)
+                .setTitle("सेटअप key मिल गई")
+                .setMessage("आपने जो मैसेज कॉपी किया है उसमें खेतनीति की key है। लगा दें?")
+                .setPositiveButton("हाँ, लगाएँ", (d, w) -> saveKey(key))
+                .setNegativeButton("नहीं", null)
+                .show();
+    }
+
+    private String clipboardKey() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) return null;
+            CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+            if (t == null || !t.toString().toUpperCase(Locale.US).contains("KHETNITI")) return null;
+            return findKey(t);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Ready-made WhatsApp message for pilot farmers. */
+    private void shareSetup() {
+        String key = data.key();
+        if (key.isEmpty()) {
+            toast("पहले इस फ़ोन में key डालें");
+            return;
+        }
+        String msg = "🌱 खेतनीति ऐप — हरियाणा मंडी भाव और फसल योजना\n\n"
+                + "1️⃣ ऐप डाउनलोड करके इंस्टॉल करें:\n"
+                + "https://github.com/sanjaykjoshi/khetniti/releases/latest/download/KhetNiti.apk\n\n"
+                + "2️⃣ इस पूरे मैसेज को दबाकर रखें → कॉपी करें\n\n"
+                + "3️⃣ खेतनीति खोलें और \"हाँ, लगाएँ\" दबाएँ\n\n"
+                + "KHETNITI-KEY: " + key + "\n\n"
+                + "(यह key किसी और को आगे न भेजें)";
+        android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(android.content.Intent.EXTRA_TEXT, msg);
+        startActivity(android.content.Intent.createChooser(send, "किसानों को भेजें"));
     }
 
     // ------------------------------------------------------------ shell
@@ -192,7 +278,24 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = px(10);
         c.addView(save, lp);
-        c.addView(text("Key कहाँ मिलेगी: data.gov.in पर साइन-अप → My Account → API key.", 13, DIM, false));
+        TextView paste = pill("WhatsApp से कॉपी किया मैसेज लगाएँ", false);
+        paste.setGravity(Gravity.CENTER);
+        paste.setOnClickListener(v -> {
+            String ck = clipboardKey();
+            if (ck == null) {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                try {
+                    if (cm != null && cm.hasPrimaryClip()) ck = findKey(cm.getPrimaryClip().getItemAt(0).coerceToText(this));
+                } catch (Exception ignored) {
+                }
+            }
+            if (ck == null) toast("कॉपी किए मैसेज में key नहीं मिली");
+            else saveKey(ck);
+        });
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = px(8);
+        c.addView(paste, plp);
+        c.addView(text("Key कहाँ मिलेगी: जिसने ऐप भेजा उनसे सेटअप मैसेज लें, या data.gov.in → My Account → API key.", 13, DIM, false));
         return wrapCard(c);
     }
 
@@ -219,6 +322,7 @@ public class MainActivity extends Activity {
                     prefs.edit().remove("api_key").apply();
                     render();
                 })
+                .setNegativeButton("किसानों को key भेजें", (d, w) -> shareSetup())
                 .show();
     }
 
