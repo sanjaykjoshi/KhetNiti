@@ -401,10 +401,13 @@ final class Data {
         for (Price p : all.values()) {
             if (dayIndex(p.date) < cut) continue;
             kept.add(p);
-            JSONArray r = new JSONArray();
-            r.put(p.district).put(p.market).put(p.commodity).put(p.variety).put(p.date)
-                    .put(p.min).put(p.max).put(p.modal);
-            a.put(r);
+            try {
+                JSONArray r = new JSONArray();
+                r.put(p.district).put(p.market).put(p.commodity).put(p.variety).put(p.date)
+                        .put(p.min).put(p.max).put(p.modal);
+                a.put(r);
+            } catch (Exception ignored) {
+            }
         }
         writeFile(new File(ctx.getFilesDir(), "recent.json"), a.toString());
         setLatest(kept);
