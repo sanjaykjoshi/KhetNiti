@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installCrashLog();
         prefs = getSharedPreferences("khetniti", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
         district = prefs.getString("district", null);
@@ -83,10 +84,67 @@ public class MainActivity extends Activity {
 
         buildShell();
         data = new Data(this);
-        data.loadCached();
+        try {
+            data.loadCached();
+        } catch (Throwable e) {
+            data.log.add("loadCached crashed: " + shortTrace(e));
+        }
         RefreshJob.schedule(this);
         render();
         if (!takeKeyFrom(getIntent())) refresh();
+        showLastCrash();
+    }
+
+    // ------------------------------------------------------------ crash report (for the pilot)
+
+    private void installCrashLog() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try (java.io.PrintWriter w = new java.io.PrintWriter(f)) {
+                w.println("v1.0.1 " + new java.util.Date());
+                e.printStackTrace(w);
+            } catch (Throwable ignored) {
+            }
+            if (prev != null) prev.uncaughtException(t, e);
+        });
+    }
+
+    private static String shortTrace(Throwable e) {
+        java.io.StringWriter sw = new java.io.StringWriter();
+        e.printStackTrace(new java.io.PrintWriter(sw));
+        String s = sw.toString();
+        return s.length() > 1500 ? s.substring(0, 1500) : s;
+    }
+
+    private void showLastCrash() {
+        java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
+        if (!f.exists()) return;
+        String s = "";
+        try {
+            byte[] b = new byte[(int) Math.min(f.length(), 8000)];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int n = in.read(b);
+                s = new String(b, 0, Math.max(n, 0), "UTF-8");
+            }
+        } catch (Throwable ignored) {
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+        if (s.length() > 1500) s = s.substring(0, 1500);
+        TextView tv = new TextView(this);
+        tv.setText(s);
+        tv.setTextSize(11);
+        tv.setTextIsSelectable(true);
+        tv.setPadding(px(16), px(8), px(16), px(8));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(tv);
+        new AlertDialog.Builder(this)
+                .setTitle("पिछली बार ऐप बंद हो गया था")
+                .setMessage("इसका स्क्रीनशॉट ऐप बनाने वाले को भेजें।")
+                .setView(sv)
+                .setPositiveButton("ठीक है", null)
+                .show();
     }
 
     @Override
@@ -241,7 +299,11 @@ public class MainActivity extends Activity {
         loading = true;
         subtitle.setText("नए भाव ला रहे हैं…");
         new Thread(() -> {
-            data.refresh(msg -> ui.post(() -> subtitle.setText(msg)));
+            try {
+                data.refresh(msg -> ui.post(() -> subtitle.setText(msg)));
+            } catch (Throwable e) {
+                data.log.add("refresh crashed: " + shortTrace(e));
+            }
             ui.post(() -> {
                 loading = false;
                 if (data.latest.isEmpty()) toast("भाव नहीं आ सके। इंटरनेट देखकर ⟳ दबाएँ।");
@@ -324,6 +386,20 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
+        try {
+            renderUnsafe();
+        } catch (Throwable e) {
+            body.removeAllViews();
+            ScrollView sc = new ScrollView(this);
+            TextView tv = text("कुछ गड़बड़ हुई। इसका स्क्रीनशॉट भेजें:\n\n" + shortTrace(e), 11, TEXT, false);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(px(12), px(12), px(12), px(12));
+            sc.addView(tv);
+            body.addView(sc);
+        }
+    }
+
+    private void renderUnsafe() {
         for (int i = 0; i < 3; i++) {
             tabs[i].setTextColor(i == tab ? GREEN : DIM);
             tabs[i].setTypeface(i == tab ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
