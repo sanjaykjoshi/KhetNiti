@@ -90,7 +90,11 @@ public class MainActivity extends Activity {
         } catch (Throwable e) {
             data.log.add("loadCached crashed: " + shortTrace(e));
         }
-        RefreshJob.schedule(this);
+        try {
+            RefreshJob.schedule(this);
+        } catch (Throwable e) {
+            data.log.add("job: " + e);
+        }
         render();
         if (!takeKeyFrom(getIntent())) refresh();
         showLastCrash();
@@ -103,7 +107,7 @@ public class MainActivity extends Activity {
         final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try (java.io.PrintWriter w = new java.io.PrintWriter(f)) {
-                w.println("v1.0.2 " + new java.util.Date());
+                w.println("v1.0.3 " + new java.util.Date());
                 e.printStackTrace(w);
             } catch (Throwable ignored) {
             }
