@@ -726,6 +726,8 @@ public class MainActivity extends Activity {
                 + "• ये सभी फसलें हरियाणा की भावांतर भरपाई योजना में शामिल हैं — भाव गिरने पर सुरक्षा के लिए "
                 + "‘मेरी फसल मेरा ब्योरा’ पर पंजीकरण करें।\n"
                 + "• बीज की किस्म और बुवाई का सही समय अपने नज़दीकी KVK / बागवानी अधिकारी से पक्का करें।", 14, DIM, false));
+        note.addView(text("• लागत CACP के Cost C2 तरीके से: नकद खर्च + परिवार की मज़दूरी (A2+FL) + अपनी ज़मीन का किराया। "
+                + "आलू, प्याज, टमाटर, फूलगोभी, भिंडी, लौकी, लहसुन, हल्दी के आँकड़े HAU हिसार के अध्ययन से।", 13, DIM, false));
         if (data.costBaseYear > 0) {
             note.addView(text("• लागत " + data.costBaseYear + " के आधार पर, हर साल "
                     + Math.round(data.costInflation * 100) + "% बढ़ोतरी जोड़कर।", 13, DIM, false));
@@ -765,9 +767,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(1));
         dl.setMargins(0, px(12), 0, px(8));
         card.addView(div, dl);
-        card.addView(statLine("कुल लागत", Data.rs(p.cost)));
+        card.addView(statLine("कुल लागत (C2)", Data.rs(p.cost)));
+        card.addView(text("इसमें अपनी ज़मीन का किराया " + Data.rs(p.rent) + " जोड़ा गया है", 12, DIM, false));
         card.addView(statLine("अनुमानित आमदनी", Data.rs(p.revenue)));
-        card.addView(statLine("अनुमानित मुनाफ़ा", Data.rs(p.profit)));
+        card.addView(statLine("शुद्ध मुनाफ़ा (C2 पर)", Data.rs(p.profit)));
+        card.addView(statLine("अपनी ज़मीन पर हाथ में बचत", Data.rs(p.profit + p.rent)));
         card.addView(text("भाव ऊपर-नीचे होने पर मुनाफ़ा: " + Data.rs(p.low) + " से " + Data.rs(p.high), 13, DIM, false));
         return wrapCard(card);
     }

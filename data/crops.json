@@ -37,8 +37,8 @@
     ]
    ],
    "days": 150,
-   "yield": 160.0,
-   "cost": 80000.0,
+   "yield": 160,
+   "cost": 68000,
    "ref_price": 1200.0,
    "risk": 0.55,
    "water": "high",
@@ -47,7 +47,9 @@
     "sandy loam",
     "clay loam"
    ],
-   "notes": "Staking improves yield; BBY crop"
+   "notes": "Staking improves yield; BBY crop",
+   "land_rent": 22000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "onion",
@@ -73,8 +75,8 @@
     ]
    ],
    "days": 150,
-   "yield": 110.0,
-   "cost": 60000.0,
+   "yield": 110,
+   "cost": 81000,
    "ref_price": 1500.0,
    "risk": 0.45,
    "water": "medium",
@@ -82,7 +84,9 @@
     "loam",
     "sandy loam"
    ],
-   "notes": "Stores well; can hold for better price; BBY crop"
+   "notes": "Stores well; can hold for better price; BBY crop",
+   "land_rent": 22000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "potato",
@@ -107,8 +111,8 @@
     ]
    ],
    "days": 100,
-   "yield": 110.0,
-   "cost": 70000.0,
+   "yield": 145,
+   "cost": 73000,
    "ref_price": 1000.0,
    "risk": 0.45,
    "water": "medium",
@@ -116,7 +120,9 @@
     "sandy loam",
     "loam"
    ],
-   "notes": "Cold storage option; BBY crop"
+   "notes": "Cold storage option; BBY crop",
+   "land_rent": 30000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "cauliflower",
@@ -147,8 +153,8 @@
     ]
    ],
    "days": 100,
-   "yield": 90.0,
-   "cost": 55000.0,
+   "yield": 100,
+   "cost": 94000,
    "ref_price": 1200.0,
    "risk": 0.4,
    "water": "medium",
@@ -157,7 +163,9 @@
     "clay loam",
     "sandy loam"
    ],
-   "notes": "Early/mid/late varieties spread harvest; BBY crop"
+   "notes": "Early/mid/late varieties spread harvest; BBY crop",
+   "land_rent": 26000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "cabbage",
@@ -184,8 +192,8 @@
     ]
    ],
    "days": 100,
-   "yield": 120.0,
-   "cost": 50000.0,
+   "yield": 120,
+   "cost": 50000,
    "ref_price": 900.0,
    "risk": 0.45,
    "water": "medium",
@@ -193,7 +201,9 @@
     "loam",
     "clay loam"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 21000,
+   "cost_source": "draft"
   },
   {
    "id": "okra",
@@ -231,8 +241,8 @@
     ]
    ],
    "days": 110,
-   "yield": 45.0,
-   "cost": 40000.0,
+   "yield": 45,
+   "cost": 95000,
    "ref_price": 2000.0,
    "risk": 0.35,
    "water": "medium",
@@ -240,7 +250,9 @@
     "sandy loam",
     "loam"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 25000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "chilli",
@@ -281,8 +293,8 @@
     ]
    ],
    "days": 180,
-   "yield": 40.0,
-   "cost": 60000.0,
+   "yield": 40,
+   "cost": 60000,
    "ref_price": 2500.0,
    "risk": 0.4,
    "water": "medium",
@@ -290,7 +302,9 @@
     "loam",
     "sandy loam"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 30000,
+   "cost_source": "draft"
   },
   {
    "id": "bottlegourd",
@@ -327,8 +341,8 @@
     ]
    ],
    "days": 120,
-   "yield": 120.0,
-   "cost": 40000.0,
+   "yield": 120,
+   "cost": 58000,
    "ref_price": 1000.0,
    "risk": 0.4,
    "water": "medium",
@@ -336,7 +350,9 @@
     "sandy loam",
     "loam"
    ],
-   "notes": "Trellis raises yield; BBY crop"
+   "notes": "Trellis raises yield; BBY crop",
+   "land_rent": 22000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "bittergourd",
@@ -373,8 +389,8 @@
     ]
    ],
    "days": 120,
-   "yield": 50.0,
-   "cost": 45000.0,
+   "yield": 50,
+   "cost": 45000,
    "ref_price": 2200.0,
    "risk": 0.35,
    "water": "medium",
@@ -382,7 +398,9 @@
     "sandy loam",
     "loam"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 21000,
+   "cost_source": "draft"
   },
   {
    "id": "radish",
@@ -415,8 +433,8 @@
     ]
    ],
    "days": 50,
-   "yield": 80.0,
-   "cost": 25000.0,
+   "yield": 80,
+   "cost": 25000,
    "ref_price": 700.0,
    "risk": 0.5,
    "water": "low",
@@ -425,7 +443,9 @@
     "loam",
     "sandy"
    ],
-   "notes": "Short crop; good intercrop; BBY crop"
+   "notes": "Short crop; good intercrop; BBY crop",
+   "land_rent": 21000,
+   "cost_source": "draft"
   },
   {
    "id": "carrot",
@@ -452,8 +472,8 @@
     ]
    ],
    "days": 100,
-   "yield": 90.0,
-   "cost": 35000.0,
+   "yield": 90,
+   "cost": 35000,
    "ref_price": 1200.0,
    "risk": 0.4,
    "water": "low",
@@ -462,7 +482,9 @@
     "loam",
     "sandy"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 21000,
+   "cost_source": "draft"
   },
   {
    "id": "peas",
@@ -490,8 +512,8 @@
     ]
    ],
    "days": 100,
-   "yield": 35.0,
-   "cost": 35000.0,
+   "yield": 35,
+   "cost": 35000,
    "ref_price": 2500.0,
    "risk": 0.35,
    "water": "low",
@@ -500,7 +522,9 @@
     "clay loam",
     "sandy loam"
    ],
-   "notes": "Fixes nitrogen; BBY crop"
+   "notes": "Fixes nitrogen; BBY crop",
+   "land_rent": 21000,
+   "cost_source": "draft"
   },
   {
    "id": "capsicum",
@@ -536,8 +560,8 @@
     ]
    ],
    "days": 150,
-   "yield": 60.0,
-   "cost": 70000.0,
+   "yield": 60,
+   "cost": 70000,
    "ref_price": 2500.0,
    "risk": 0.4,
    "water": "medium",
@@ -545,7 +569,9 @@
     "loam",
     "sandy loam"
    ],
-   "notes": "Much higher yield under net house; BBY crop"
+   "notes": "Much higher yield under net house; BBY crop",
+   "land_rent": 25000,
+   "cost_source": "draft"
   },
   {
    "id": "brinjal",
@@ -585,8 +611,8 @@
     ]
    ],
    "days": 180,
-   "yield": 120.0,
-   "cost": 50000.0,
+   "yield": 120,
+   "cost": 50000,
    "ref_price": 1200.0,
    "risk": 0.4,
    "water": "medium",
@@ -595,7 +621,9 @@
     "clay loam",
     "sandy loam"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 30000,
+   "cost_source": "draft"
   },
   {
    "id": "garlic",
@@ -620,8 +648,8 @@
     ]
    ],
    "days": 170,
-   "yield": 40.0,
-   "cost": 70000.0,
+   "yield": 44,
+   "cost": 44000,
    "ref_price": 6000.0,
    "risk": 0.55,
    "water": "low",
@@ -629,7 +657,9 @@
     "loam",
     "clay loam"
    ],
-   "notes": "High value; stores well; BBY crop"
+   "notes": "High value; stores well; BBY crop",
+   "land_rent": 29000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "turmeric",
@@ -655,8 +685,8 @@
     ]
    ],
    "days": 270,
-   "yield": 100.0,
-   "cost": 80000.0,
+   "yield": 110,
+   "cost": 68000,
    "ref_price": 1500.0,
    "risk": 0.4,
    "water": "medium",
@@ -664,7 +694,9 @@
     "loam",
     "sandy loam"
    ],
-   "notes": "Shade tolerant; good in young orchards; BBY crop"
+   "notes": "Shade tolerant; good in young orchards; BBY crop",
+   "land_rent": 68000,
+   "cost_source": "HAU 2021-22"
   },
   {
    "id": "kinnow",
@@ -697,8 +729,8 @@
     ]
    ],
    "days": 365,
-   "yield": 100.0,
-   "cost": 60000.0,
+   "yield": 100,
+   "cost": 60000,
    "ref_price": 2500.0,
    "risk": 0.3,
    "water": "medium",
@@ -706,7 +738,9 @@
     "sandy loam",
     "loam"
    ],
-   "notes": "Bears from year 4; yield/cost are per year at bearing; BBY crop"
+   "notes": "Bears from year 4; yield/cost are per year at bearing; BBY crop",
+   "land_rent": 60000,
+   "cost_source": "draft"
   },
   {
    "id": "guava",
@@ -743,8 +777,8 @@
     ]
    ],
    "days": 365,
-   "yield": 80.0,
-   "cost": 40000.0,
+   "yield": 80,
+   "cost": 40000,
    "ref_price": 2000.0,
    "risk": 0.3,
    "water": "medium",
@@ -753,7 +787,9 @@
     "loam",
     "sandy"
    ],
-   "notes": "Bears from year 3; BBY crop"
+   "notes": "Bears from year 3; BBY crop",
+   "land_rent": 60000,
+   "cost_source": "draft"
   },
   {
    "id": "mango",
@@ -779,8 +815,8 @@
     ]
    ],
    "days": 365,
-   "yield": 40.0,
-   "cost": 40000.0,
+   "yield": 40,
+   "cost": 40000,
    "ref_price": 3500.0,
    "risk": 0.3,
    "water": "medium",
@@ -788,7 +824,9 @@
     "loam",
     "sandy loam"
    ],
-   "notes": "Bears from year 5; BBY crop"
+   "notes": "Bears from year 5; BBY crop",
+   "land_rent": 60000,
+   "cost_source": "draft"
   },
   {
    "id": "litchi",
@@ -814,15 +852,17 @@
     ]
    ],
    "days": 365,
-   "yield": 30.0,
-   "cost": 50000.0,
+   "yield": 30,
+   "cost": 50000,
    "ref_price": 6000.0,
    "risk": 0.35,
    "water": "high",
    "soils": [
     "loam"
    ],
-   "notes": "Only in suitable belts (e.g. Yamunanagar); BBY crop"
+   "notes": "Only in suitable belts (e.g. Yamunanagar); BBY crop",
+   "land_rent": 60000,
+   "cost_source": "draft"
   },
   {
    "id": "plum",
@@ -848,8 +888,8 @@
     ]
    ],
    "days": 365,
-   "yield": 40.0,
-   "cost": 45000.0,
+   "yield": 40,
+   "cost": 45000,
    "ref_price": 4000.0,
    "risk": 0.35,
    "water": "medium",
@@ -857,7 +897,9 @@
     "loam",
     "sandy loam"
    ],
-   "notes": "BBY crop"
+   "notes": "BBY crop",
+   "land_rent": 60000,
+   "cost_source": "draft"
   }
  ],
  "intercrops": [
@@ -960,5 +1002,7 @@
  ],
  "cost_base_year": 2026,
  "cost_inflation": 0.06,
- "price_inflation": 0.05
+ "price_inflation": 0.05,
+ "cost_basis": "CACP Cost C2 = A2+FL (cost) + rental value of owned land (land_rent)",
+ "annual_land_rent": 60000
 }

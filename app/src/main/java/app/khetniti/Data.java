@@ -51,6 +51,9 @@ final class Data {
         List<int[]> harvest = new ArrayList<>();
         int days;
         double yield, cost, refPrice, risk;
+        /** Rental value of owned land for this crop's season (CACP Cost C2 adds it to A2+FL). */
+        double landRent;
+        String costSource = "";
 
         boolean perennial() {
             return "perennial".equals(type) || "fruit".equals(type);
@@ -580,6 +583,8 @@ final class Data {
             c.days = j.optInt("days", 100);
             c.yield = j.optDouble("yield", 0);
             c.cost = j.optDouble("cost", 0) * costFactor;
+            c.landRent = j.optDouble("land_rent", 0) * costFactor;
+            c.costSource = j.optString("cost_source", "");
             c.refPrice = j.optDouble("ref_price", 0) * priceFactor;
             c.risk = j.optDouble("risk", 0.4);
             JSONArray agm = j.optJSONArray("agm");

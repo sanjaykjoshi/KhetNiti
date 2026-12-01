@@ -26,7 +26,8 @@ final class Planner {
     static final class Option {
         String title;
         final List<Data.Crop> crops = new ArrayList<>();
-        double revenue, cost, profit, risk;  // per acre
+        double revenue, cost, profit, risk;  // per acre; cost is CACP Cost C2
+        double rent;                          // rental value of owned land inside cost
         String note = "";
         boolean intercrop;
         int[] harvestMonths = new int[0];
@@ -41,6 +42,7 @@ final class Planner {
         String key, title, subtitle;
         final List<Line> lines = new ArrayList<>();
         double cost, revenue, profit, low, high;
+        double rent; // rental value of owned land included in cost
     }
 
     private final Data data;
@@ -130,7 +132,8 @@ final class Planner {
             o.harvestMonths = harvestFor(c, w);
             double price = expectedPrice(c, o.harvestMonths);
             o.revenue = yieldOf(c, in) * price;
-            o.cost = c.cost;
+            o.rent = c.landRent;
+            o.cost = c.cost + c.landRent;
             o.profit = o.revenue - o.cost;
             o.risk = risk(c);
             out.add(o);
@@ -155,7 +158,8 @@ final class Planner {
                 o.crops.add(inter);
                 o.harvestMonths = hi;
                 o.revenue = revI;
-                o.cost = costI + 0.3 * main.cost;
+                o.rent = inter.landRent;
+                o.cost = costI + 0.3 * main.cost + inter.landRent;
                 o.risk = risk(inter) * 0.9;
                 o.note = "फल 3–5 साल बाद; तब तक बीच की फसल से आमदनी";
             } else {
@@ -168,7 +172,8 @@ final class Planner {
                 o.crops.add(inter);
                 o.harvestMonths = hm;
                 o.revenue = revM + revI;
-                o.cost = main.cost + costI;
+                o.rent = main.landRent; // one field, one rent
+                o.cost = main.cost + costI + main.landRent;
                 double rm = risk(main), ri = risk(inter);
                 o.risk = (o.revenue > 0 ? (rm * revM + ri * revI) / o.revenue : rm) * 0.85; // spread lowers risk
                 o.note = "अंतरफसल: " + ic.notes;
@@ -243,6 +248,7 @@ final class Planner {
             p.lines.add(l);
             Option o = l.option;
             p.cost += o.cost * l.acres;
+            p.rent += o.rent * l.acres;
             p.revenue += o.revenue * l.acres;
             p.low += (o.revenue * (1 - o.risk) - o.cost) * l.acres;
             p.high += (o.revenue * (1 + 0.6 * o.risk) - o.cost) * l.acres;
