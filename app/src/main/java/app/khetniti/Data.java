@@ -37,7 +37,7 @@ final class Data {
     private static final String DAILY = "9ef84268-d588-465a-a308-a864a43d0070";
     private static final String HISTORY = "35985678-0d79-46b4-9ed6-6f13308a1d24";
     /** Your own server (Oracle bucket). Prices come from here; farmers need no key. */
-    static final String SERVER = "";
+    static final String SERVER = "https://objectstorage.ap-hyderabad-1.oraclecloud.com/p/N_Birn0wwmbpQRoY9nJFEmkpWiaae3dGSoNiggYr-7MuMTpI6v3xXzVLDk2t9Q3m/n/axoigsz7n0mr/b/khetniti/o/";
 
     private static final String[] CROP_URLS = {
             SERVER.isEmpty() ? "" : SERVER + "crops.json",
