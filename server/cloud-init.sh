@@ -10,7 +10,20 @@ UPLOAD_URL="$UPLOAD_URL"
 ENV
 chmod 600 /etc/khetniti.env
 
-(apt-get update -y && apt-get install -y git python3 curl) || (dnf install -y git python3 curl)
+# The free server has only 1 GB of memory: add 2 GB of swap first so it never freezes
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# Ubuntu already has git, python3 and curl; install only what is missing
+for t in git python3 curl; do
+  command -v $t >/dev/null || NEED="$NEED $t"
+done
+if [ -n "$NEED" ]; then
+  if command -v apt-get >/dev/null; then apt-get update -y && apt-get install -y $NEED
+  else dnf install -y --setopt=install_weak_deps=False $NEED; fi
+fi
 git clone https://github.com/sanjaykjoshi/khetniti /opt/khetniti
 chmod +x /opt/khetniti/server/run.sh
 
