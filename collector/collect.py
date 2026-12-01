@@ -23,9 +23,11 @@ DAILY = "9ef84268-d588-465a-a308-a864a43d0070"      # current daily prices
 HISTORY = "35985678-0d79-46b4-9ed6-6f13308a1d24"    # variety-wise daily prices (has dates)
 BASE = "https://api.data.gov.in/resource/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = os.path.join(ROOT, "data", "raw")
+# On the server, history lives outside the git checkout so updates never touch it.
+DATA = os.environ.get("KHETNITI_DATA", os.path.join(ROOT, "data"))
+RAW = os.path.join(DATA, "raw")
 START = time.time()
-BUDGET = 22 * 60  # seconds; the job must finish and save in time
+BUDGET = int(os.environ.get("BUDGET_MIN", "22")) * 60  # seconds
 
 
 def time_left():
@@ -247,7 +249,7 @@ def build_app_json(rows):
 def persist(rows, probe):
     save(rows)
     app = build_app_json(rows)
-    with open(os.path.join(ROOT, "data", "app.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(DATA, "app.json"), "w", encoding="utf-8") as fh:
         json.dump(app, fh, ensure_ascii=False, separators=(",", ":"))
     probe = dict(probe)
     probe["rows_total"] = len(rows)
@@ -255,7 +257,7 @@ def persist(rows, probe):
     probe["commodities"] = len(app.get("series", {}))
     probe["elapsed_s"] = round(time.time() - START)
     probe["errors"] = ERRORS[-12:]
-    with open(os.path.join(ROOT, "data", "probe.json"), "w", encoding="utf-8") as fh:
+    with open(os.path.join(DATA, "probe.json"), "w", encoding="utf-8") as fh:
         json.dump(probe, fh, ensure_ascii=False, indent=1)
     print(json.dumps({k: v for k, v in probe.items() if "sample" not in k}), flush=True)
 

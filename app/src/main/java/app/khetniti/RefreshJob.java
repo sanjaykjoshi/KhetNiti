@@ -31,7 +31,7 @@ public final class RefreshJob extends JobService {
             try {
                 Data d = new Data(this);
                 d.loadCached();
-                if (d.hasKey()) d.refresh(msg -> { });
+                d.refresh(msg -> { });
             } catch (Exception ignored) {
             }
             jobFinished(params, false);

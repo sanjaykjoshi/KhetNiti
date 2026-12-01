@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus || askedClipboard || data == null || data.hasKey()) return;
+        if (!hasFocus || askedClipboard || data == null || data.hasKey() || !Data.SERVER.isEmpty()) return;
         String key = clipboardKey();
         if (key == null) return;
         askedClipboard = true;
@@ -238,10 +238,6 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         if (loading) return;
-        if (!data.hasKey()) {
-            render();
-            return;
-        }
         loading = true;
         subtitle.setText("नए भाव ला रहे हैं…");
         new Thread(() -> {
@@ -345,9 +341,14 @@ public class MainActivity extends Activity {
         scroll.addView(page);
         body.addView(scroll);
 
-        if (!data.hasKey() && tab != 2) {
+        if (!data.hasKey() && Data.SERVER.isEmpty() && tab != 2) {
             page.addView(keySetup());
             if (tab == 0) return;
+        }
+        if (data.latest.isEmpty() && tab == 0) {
+            page.addView(card(loading ? "भाव लाए जा रहे हैं…" : "अभी भाव नहीं आए",
+                    loading ? "एक पल रुकें।" : "इंटरनेट चालू करके ऊपर ⟳ दबाएँ।"));
+            return;
         }
         if (data.latest.isEmpty() && data.crops.isEmpty()) {
             page.addView(card(loading ? "भाव लाए जा रहे हैं…" : "अभी कोई भाव नहीं",

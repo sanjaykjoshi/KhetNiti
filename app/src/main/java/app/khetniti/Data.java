@@ -36,7 +36,11 @@ final class Data {
     private static final String API = "https://api.data.gov.in/resource/";
     private static final String DAILY = "9ef84268-d588-465a-a308-a864a43d0070";
     private static final String HISTORY = "35985678-0d79-46b4-9ed6-6f13308a1d24";
+    /** Your own server (Oracle bucket). Prices come from here; farmers need no key. */
+    static final String SERVER = "";
+
     private static final String[] CROP_URLS = {
+            SERVER.isEmpty() ? "" : SERVER + "crops.json",
             "https://raw.githubusercontent.com/sanjaykjoshi/khetniti/main/data/crops.json",
             "https://cdn.jsdelivr.net/gh/sanjaykjoshi/khetniti@main/data/crops.json",
     };
@@ -120,22 +124,109 @@ final class Data {
         } catch (Exception e) {
             note("crops: " + e);
         }
+        boolean fromServer = false;
         try {
-            setLatest(loadRecent());
+            String sv = readFile(new File(ctx.getFilesDir(), "server.json"));
+            if (sv != null) fromServer = parseServer(sv);
         } catch (Exception e) {
-            note("recent cache: " + e);
+            note("server cache: " + e);
+        }
+        if (!fromServer) {
+            try {
+                setLatest(loadRecent());
+            } catch (Exception e) {
+                note("recent cache: " + e);
+            }
         }
         loadHistory();
     }
 
     /** Today's prices, then fills in missing history days. Blocking; run off the main thread. */
     void refresh(Progress p) {
+        if (!SERVER.isEmpty()) {
+            p.update("नए भाव ला रहे हैं…");
+            try {
+                String sv = get(SERVER + "haryana.json", 30000);
+                if (parseServer(sv)) {
+                    writeFile(new File(ctx.getFilesDir(), "server.json"), sv);
+                    refreshCrops();
+                    return;
+                }
+            } catch (Exception e) {
+                note("server: " + e.getMessage());
+            }
+        }
         if (!hasKey()) {
-            note("no API key on this phone");
+            note("server not reachable and no admin key");
             return;
         }
+        refreshDirect(p);
+    }
+
+    private void refreshCrops() {
+        for (String u : CROP_URLS) {
+            if (u.isEmpty()) continue;
+            try {
+                String c = get(u, 15000);
+                parseCrops(c);
+                writeFile(new File(ctx.getFilesDir(), "crops.json"), c);
+                return;
+            } catch (Exception e) {
+                note("crops download: " + e.getMessage());
+            }
+        }
+    }
+
+    /** Reads the file our server publishes (collector/collect.py's app.json). */
+    private boolean parseServer(String json) throws Exception {
+        JSONObject o = new JSONObject(json);
+        JSONArray l = o.optJSONArray("latest");
+        if (l == null || l.length() == 0) return false;
+        List<Price> rows = new ArrayList<>();
+        for (int i = 0; i < l.length(); i++) {
+            JSONArray r = l.getJSONArray(i);
+            Price p = new Price();
+            p.district = r.optString(0);
+            p.market = r.optString(1);
+            p.commodity = r.optString(2);
+            p.variety = r.optString(3);
+            p.date = r.optString(4);
+            p.min = r.optDouble(5, 0);
+            p.max = r.optDouble(6, 0);
+            p.modal = r.optDouble(7, 0);
+            if (p.modal > 0) rows.add(p);
+        }
+        TreeMap<String, Map<String, Double>> h = new TreeMap<>();
+        JSONObject s = o.optJSONObject("series");
+        if (s != null && s.names() != null) {
+            JSONArray names = s.names();
+            for (int i = 0; i < names.length(); i++) {
+                String c = names.getString(i);
+                JSONArray pts = s.getJSONArray(c);
+                for (int k = 0; k < pts.length(); k++) {
+                    JSONArray pt = pts.getJSONArray(k);
+                    String d = pt.getString(0);
+                    Map<String, Double> m = h.get(d);
+                    if (m == null) {
+                        m = new HashMap<>();
+                        h.put(d, m);
+                    }
+                    m.put(c.toLowerCase(Locale.US), pt.getDouble(1));
+                }
+            }
+        }
+        latest = rows;
+        lastDate = o.optString("last_date", maxDate(rows));
+        if (!h.isEmpty()) history = h;
+        sampleRecord = "server: " + o.optString("updated") + ", " + rows.size() + " rows, " + h.size() + " days";
+        return true;
+    }
+
+    /** Old way: straight from data.gov.in with a key on this phone (admin fallback). */
+    private void refreshDirect(Progress p) {
         // Newer crop table, if reachable (optional).
         for (String u : CROP_URLS) {
+            if (u.isEmpty()) continue;
             try {
                 String c = get(u, 15000);
                 parseCrops(c);
