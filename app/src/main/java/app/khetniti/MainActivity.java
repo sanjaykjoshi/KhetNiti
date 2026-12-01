@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
         buildShell();
         data = new Data(this);
         data.loadCached();
+        RefreshJob.schedule(this);
         render();
         if (!takeKeyFrom(getIntent())) refresh();
     }
