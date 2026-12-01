@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         installCrashLog();
+        if (safeModeReport()) return;
         prefs = getSharedPreferences("khetniti", MODE_PRIVATE);
         dp = getResources().getDisplayMetrics().density;
         district = prefs.getString("district", null);
@@ -102,12 +103,41 @@ public class MainActivity extends Activity {
         final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try (java.io.PrintWriter w = new java.io.PrintWriter(f)) {
-                w.println("v1.0.1 " + new java.util.Date());
+                w.println("v1.0.2 " + new java.util.Date());
                 e.printStackTrace(w);
             } catch (Throwable ignored) {
             }
             if (prev != null) prev.uncaughtException(t, e);
         });
+    }
+
+    /** After a crash, the next opening shows only the error report (nothing else that could crash). */
+    private boolean safeModeReport() {
+        java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
+        if (!f.exists()) return false;
+        String s = "";
+        try {
+            byte[] b = new byte[(int) Math.min(f.length(), 8000)];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int n = in.read(b);
+                s = new String(b, 0, Math.max(n, 0), "UTF-8");
+            }
+        } catch (Throwable ignored) {
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+        TextView tv = new TextView(this);
+        tv.setText("पिछली बार ऐप बंद हो गया था। इसका स्क्रीनशॉट भेजें, फिर ऐप दोबारा खोलें।\n\n" + s);
+        tv.setTextSize(11);
+        tv.setTextColor(0xFF000000);
+        tv.setBackgroundColor(0xFFFFFFFF);
+        tv.setTextIsSelectable(true);
+        tv.setPadding(30, 80, 30, 30);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(0xFFFFFFFF);
+        sv.addView(tv);
+        setContentView(sv);
+        return true;
     }
 
     private static String shortTrace(Throwable e) {

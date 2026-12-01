@@ -32,7 +32,7 @@ public final class RefreshJob extends JobService {
                 Data d = new Data(this);
                 d.loadCached();
                 d.refresh(msg -> { });
-            } catch (Exception ignored) {
+            } catch (Throwable ignored) {
             }
             jobFinished(params, false);
         }).start();
