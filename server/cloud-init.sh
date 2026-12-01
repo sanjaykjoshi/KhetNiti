@@ -24,7 +24,7 @@ if [ -n "$NEED" ]; then
   if command -v apt-get >/dev/null; then apt-get update -y && apt-get install -y $NEED
   else dnf install -y --setopt=install_weak_deps=False $NEED; fi
 fi
-git clone https://github.com/sanjaykjoshi/khetniti /opt/khetniti
+git clone https://github.com/sanjaykjoshi/KhetNiti /opt/khetniti
 chmod +x /opt/khetniti/server/run.sh
 
 # 09:30, 14:30 and 20:30 India time (server clock is UTC)
