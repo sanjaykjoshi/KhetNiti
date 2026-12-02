@@ -38,12 +38,19 @@ import java.util.Map;
 
 public class MainActivity extends Activity {
 
+    // Palette from the author's website: deep indigo + saffron; green/red only for good/bad.
+    private static final int INDIGO = 0xFF2F2A85;
+    private static final int INDIGO_DEEP = 0xFF1F1A5E;
+    private static final int INDIGO_TOP = 0xFF332A8C;
+    private static final int ORANGE = 0xFFEC8A2C;
+    private static final int LINE = 0xFFD9D8E4;
     private static final int GREEN = 0xFF2E7D32;
+    private static final int RED = 0xFFC62828;
     private static final int GREEN_LIGHT = 0xFFE8F5E9;
-    private static final int BG = 0xFFF4F6F1;
-    private static final int TEXT = 0xFF1B1B1B;
-    private static final int DIM = 0xFF5F6368;
-    private static final int AMBER = 0xFFF9A825;
+    private static final int BG = 0xFFF3F3F7;
+    private static final int TEXT = 0xFF16152B;
+    private static final int DIM = 0xFF55546B;
+    private static final int AMBER = 0xFFD9731B;
     private static final double NEARBY_KM = 70;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -107,7 +114,7 @@ public class MainActivity extends Activity {
         final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try (java.io.PrintWriter w = new java.io.PrintWriter(f)) {
-                w.println("v1.0.3 " + new java.util.Date());
+                w.println("v1.1 " + new java.util.Date());
                 e.printStackTrace(w);
             } catch (Throwable ignored) {
             }
@@ -277,7 +284,8 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(GREEN);
+        header.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{INDIGO_TOP, INDIGO_DEEP}));
         header.setPadding(px(18), px(14), px(10), px(12));
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
@@ -435,7 +443,7 @@ public class MainActivity extends Activity {
 
     private void renderUnsafe() {
         for (int i = 0; i < 3; i++) {
-            tabs[i].setTextColor(i == tab ? GREEN : DIM);
+            tabs[i].setTextColor(i == tab ? ORANGE : DIM);
             tabs[i].setTypeface(i == tab ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         }
         if (!loading) {
@@ -567,7 +575,7 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(text(name, 20, TEXT, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(text(name, 20, INDIGO, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(text(Data.rs(best.modal), 22, GREEN, true));
         card.addView(top);
         card.addView(text("सबसे अच्छा: " + best.market + " (" + Places.hindi(best.district) + ") · "
@@ -588,7 +596,7 @@ public class MainActivity extends Activity {
                     + (p.variety.isEmpty() || p.variety.equalsIgnoreCase("other") ? "" : " · " + p.variety), 12, DIM, false));
         }
         if (crop != null) {
-            TextView more = text("भाव का रुझान देखें →", 14, GREEN, true);
+            TextView more = text("भाव का रुझान देखें →", 14, ORANGE, true);
             more.setPadding(0, px(8), 0, 0);
             card.addView(more);
             card.setOnClickListener(v -> {
@@ -732,7 +740,7 @@ public class MainActivity extends Activity {
             double ch = (last - monthAgo[1]) / monthAgo[1] * 100;
             String dir = ch >= 3 ? "▲ बढ़ा" : ch <= -3 ? "▼ घटा" : "लगभग स्थिर";
             card.addView(text("पिछले महीने से " + dir + " (" + String.format(Locale.US, "%+.0f%%", ch) + ")", 15,
-                    ch >= 3 ? GREEN : ch <= -3 ? 0xFFC62828 : DIM, false));
+                    ch >= 3 ? GREEN : ch <= -3 ? RED : DIM, false));
         }
         if (window.size() > 1) {
             double hi = 0, lo = Double.MAX_VALUE;
@@ -829,7 +837,7 @@ public class MainActivity extends Activity {
             page.addView(text("योजना आपकी ज़मीन, मिट्टी, पानी, फसल की लागत-उपज और मंडी भाव के रुझान से बनती है।", 13, DIM, false));
             return;
         }
-        int[] colors = {0xFF1565C0, GREEN, 0xFFE65100};
+        int[] colors = {INDIGO, ORANGE, 0xFFB71C1C};
         for (int k = 0; k < lastPlans.size(); k++) page.addView(planCard(lastPlans.get(k), colors[k % 3]));
 
         LinearLayout note = cardBox();
@@ -875,7 +883,7 @@ public class MainActivity extends Activity {
             card.addView(row);
         }
         View div = new View(this);
-        div.setBackgroundColor(0xFFE0E0E0);
+        div.setBackgroundColor(LINE);
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(1));
         dl.setMargins(0, px(12), 0, px(8));
         card.addView(div, dl);
@@ -937,8 +945,8 @@ public class MainActivity extends Activity {
     private void stylePill(TextView t, boolean selected) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(22));
-        g.setColor(selected ? GREEN : Color.WHITE);
-        g.setStroke(px(1), selected ? GREEN : 0xFFBDBDBD);
+        g.setColor(selected ? ORANGE : Color.WHITE);
+        g.setStroke(px(1), selected ? ORANGE : LINE);
         t.setBackground(g);
         t.setTextColor(selected ? Color.WHITE : TEXT);
     }
@@ -965,6 +973,7 @@ public class MainActivity extends Activity {
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.WHITE);
         g.setCornerRadius(px(14));
+        g.setStroke(Math.max(1, px(1) / 2), LINE);
         c.setBackground(g);
         c.setElevation(px(1));
         return c;

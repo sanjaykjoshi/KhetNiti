@@ -14,7 +14,7 @@ import java.util.Locale;
 /** Two simple charts: a price line over time, and 12 monthly bars. */
 final class Chart extends View {
 
-    private static final int GREEN = 0xFF2E7D32;
+    private static final int GREEN = 0xFF2F2A85; // indigo (name kept)
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -33,9 +33,9 @@ final class Chart extends View {
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeJoin(Paint.Join.ROUND);
         fill.setStyle(Paint.Style.FILL);
-        text.setColor(0xFF5F6368);
+        text.setColor(0xFF55546B);
         text.setTextSize(11 * getResources().getDisplayMetrics().scaledDensity);
-        grid.setColor(0xFFE0E0E0);
+        grid.setColor(0xFFD9D8E4);
         grid.setStrokeWidth(dp);
     }
 
@@ -100,7 +100,7 @@ final class Chart extends View {
             if (i == points.size() - 1) area.lineTo(x, bottom);
         }
         area.close();
-        fill.setColor(0x222E7D32);
+        fill.setColor(0x222F2A85);
         c.drawPath(area, fill);
         c.drawPath(path, line);
 
@@ -128,12 +128,12 @@ final class Chart extends View {
             c.drawText(Data.MONTH_SHORT[i], cx, h - 6 * dp, text);
             double v = bars[i];
             if (Double.isNaN(v) || max <= 0) {
-                fill.setColor(0xFFEEEEEE);
+                fill.setColor(0xFFE9E8F5);
                 c.drawRect(cx - slot * 0.32f, bottom - 3 * dp, cx + slot * 0.32f, bottom, fill);
                 continue;
             }
             float bh = (float) ((bottom - top) * v / max);
-            fill.setColor(i == highlightMonth ? 0xFFF9A825 : GREEN);
+            fill.setColor(i == highlightMonth ? 0xFFEC8A2C : GREEN);
             c.drawRect(cx - slot * 0.32f, bottom - bh, cx + slot * 0.32f, bottom, fill);
         }
         if (max <= 0) {
