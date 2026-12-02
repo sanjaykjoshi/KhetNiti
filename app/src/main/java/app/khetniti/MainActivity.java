@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try (java.io.PrintWriter w = new java.io.PrintWriter(f)) {
-                w.println("v1.1 " + new java.util.Date());
+                w.println("v1.2 " + new java.util.Date());
                 e.printStackTrace(w);
             } catch (Throwable ignored) {
             }
@@ -707,8 +707,11 @@ public class MainActivity extends Activity {
         Data.Crop c = data.crops.get(trendCrop);
         List<double[]> s = data.seriesFor(c);
         double lastDay = s.get(s.size() - 1)[0];
-        List<double[]> window = new ArrayList<>();
-        for (double[] p : s) if (p[0] > lastDay - trendDays) window.add(p);
+        List<double[]> all = new ArrayList<>();
+        for (double[] p : s) if (p[0] > lastDay - trendDays) all.add(p);
+        List<double[]> window = Data.reliable(all);
+        int thinDays = all.size() - window.size();
+        if (window.size() < 2) window = all; // too little good data: show what there is
 
         LinearLayout card = cardBox();
         card.addView(text(c.hi + " — हरियाणा औसत भाव", 19, TEXT, true));
@@ -732,11 +735,17 @@ public class MainActivity extends Activity {
         line.showLine(window);
         card.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(200)));
 
-        double last = s.get(s.size() - 1)[1];
+        double[] lastP = s.get(s.size() - 1);
+        double last = lastP[1];
+        boolean lastThin = lastP.length > 2 && lastP[2] < Data.MIN_REPORTS;
         card.addView(text("ताज़ा भाव: " + Data.rs(last) + " (" + Data.perKg(last) + ")", 16, TEXT, true));
+        if (lastThin) {
+            card.addView(text("⚠ सिर्फ़ " + (int) lastP[2] + " मंडी रिपोर्ट — बहुत कम आवक, भरोसा कम। "
+                    + "यह अक्सर बाहर से आया बेमौसमी माल होता है।", 14, AMBER, false));
+        }
         double[] monthAgo = null;
-        for (double[] p : s) if (p[0] <= lastDay - 28) monthAgo = p;
-        if (monthAgo != null && monthAgo[1] > 0) {
+        for (double[] p : Data.reliable(s)) if (p[0] <= lastDay - 28) monthAgo = p;
+        if (!lastThin && monthAgo != null && monthAgo[1] > 0) {
             double ch = (last - monthAgo[1]) / monthAgo[1] * 100;
             String dir = ch >= 3 ? "▲ बढ़ा" : ch <= -3 ? "▼ घटा" : "लगभग स्थिर";
             card.addView(text("पिछले महीने से " + dir + " (" + String.format(Locale.US, "%+.0f%%", ch) + ")", 15,
@@ -749,6 +758,10 @@ public class MainActivity extends Activity {
                 lo = Math.min(lo, p[1]);
             }
             card.addView(text("इस अवधि में: न्यूनतम " + Data.rs(lo) + " · अधिकतम " + Data.rs(hi), 14, DIM, false));
+        }
+        if (thinDays > 0) {
+            card.addView(text("ग्राफ़ में सिर्फ़ वे दिन हैं जब कम से कम " + Data.MIN_REPORTS
+                    + " मंडियों ने भाव भेजे। " + thinDays + " कम-आवक वाले दिन छोड़े गए।", 12, DIM, false));
         }
         page.addView(wrapCard(card));
 
@@ -769,6 +782,14 @@ public class MainActivity extends Activity {
             mc.addView(text("आम तौर पर सबसे ऊँचा भाव: " + Data.MONTH_SHORT[bestM] + " में", 15, GREEN, true));
         } else {
             mc.addView(text("अभी " + data.historyDayCount() + " दिनों के भाव जमा हैं। ऐप खोलने पर पिछले साल के भाव धीरे-धीरे जुड़ते हैं।", 13, DIM, false));
+        }
+        boolean[] thin = data.thinMonths(c);
+        StringBuilder tm = new StringBuilder();
+        for (int m = 0; m < 12; m++) if (thin[m]) tm.append(tm.length() == 0 ? "" : ", ").append(Data.MONTH_SHORT[m]);
+        if (tm.length() > 0) {
+            mc.addView(text("बहुत कम आवक — भरोसा कम: " + tm + "। इन महीनों में " + Data.MIN_REPORTS
+                    + " से कम मंडियों के भाव थे (अक्सर बाहर से आया बेमौसमी माल), इसलिए ये न ग्राफ़ में हैं, न फसल योजना में।",
+                    13, AMBER, false));
         }
         if (!c.notes.isEmpty()) mc.addView(text("नोट: " + c.notes, 13, DIM, false));
         page.addView(wrapCard(mc));

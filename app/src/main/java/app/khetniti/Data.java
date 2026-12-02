@@ -89,10 +89,16 @@ final class Data {
     volatile double costInflation, priceInflation;
     /** date (YYYY-MM-DD) -> commodity (lower case) -> median modal price */
     private volatile TreeMap<String, Map<String, Double>> history = new TreeMap<>();
+    /** date -> commodity -> number of mandi reports behind that day's price (server data only). */
+    private volatile Map<String, Map<String, Integer>> reports = new HashMap<>();
+    /** Fewer mandi reports than this in a day = thin (often off-season) trade; not trusted for trends. */
+    static final int MIN_REPORTS = 3;
 
     /** What went wrong last, for the diagnostics screen. */
     final List<String> log = Collections.synchronizedList(new ArrayList<>());
     volatile String sampleRecord = "";
+    /** History came from our server (complete), so the phone's own partial cache must not replace it. */
+    private volatile boolean serverHistory;
 
     private final Context ctx;
     private final File histDir;
@@ -138,7 +144,7 @@ final class Data {
                 note("recent cache: " + e);
             }
         }
-        loadHistory();
+        if (!serverHistory) loadHistory();
     }
 
     /** Today's prices, then fills in missing history days. Blocking; run off the main thread. */
@@ -197,6 +203,7 @@ final class Data {
             if (p.modal > 0) rows.add(p);
         }
         TreeMap<String, Map<String, Double>> h = new TreeMap<>();
+        Map<String, Map<String, Integer>> cnt = new HashMap<>();
         JSONObject s = o.optJSONObject("series");
         if (s != null && s.names() != null) {
             JSONArray names = s.names();
@@ -212,12 +219,24 @@ final class Data {
                         h.put(d, m);
                     }
                     m.put(c.toLowerCase(Locale.US), pt.getDouble(1));
+                    if (pt.length() > 2) {
+                        Map<String, Integer> rc = cnt.get(d);
+                        if (rc == null) {
+                            rc = new HashMap<>();
+                            cnt.put(d, rc);
+                        }
+                        rc.put(c.toLowerCase(Locale.US), pt.optInt(2, 99));
+                    }
                 }
             }
         }
         latest = rows;
         lastDate = o.optString("last_date", maxDate(rows));
-        if (!h.isEmpty()) history = h;
+        if (!h.isEmpty()) {
+            history = h;
+            reports = cnt;
+            serverHistory = true;
+        }
         sampleRecord = "server: " + o.optString("updated") + ", " + rows.size() + " rows, " + h.size() + " days";
         return true;
     }
@@ -739,21 +758,51 @@ final class Data {
         return null;
     }
 
-    /** Statewide median price per day for a crop: [dayIndex, price]. */
+    /** Statewide median price per day for a crop: [dayIndex, price, mandi reports (99 = unknown)]. */
     List<double[]> seriesFor(Crop c) {
         List<double[]> out = new ArrayList<>();
+        Map<String, Map<String, Integer>> rc = reports;
         for (Map.Entry<String, Map<String, Double>> e : history.entrySet()) {
             double sum = 0;
-            int n = 0;
+            int n = 0, r = 0;
+            boolean known = false;
+            Map<String, Integer> day = rc.get(e.getKey());
             for (String name : c.agm) {
-                Double v = e.getValue().get(name.toLowerCase(Locale.US));
+                String k = name.toLowerCase(Locale.US);
+                Double v = e.getValue().get(k);
                 if (v != null) {
                     sum += v;
                     n++;
+                    Integer cnt = day == null ? null : day.get(k);
+                    if (cnt != null) {
+                        r += cnt;
+                        known = true;
+                    }
                 }
             }
-            if (n > 0) out.add(new double[]{dayIndex(e.getKey()), sum / n});
+            if (n > 0) out.add(new double[]{dayIndex(e.getKey()), sum / n, known ? r : 99});
         }
+        return out;
+    }
+
+    /** Only days backed by enough mandi reports. */
+    static List<double[]> reliable(List<double[]> s) {
+        List<double[]> out = new ArrayList<>();
+        for (double[] p : s) if (p.length < 3 || p[2] >= MIN_REPORTS) out.add(p);
+        return out;
+    }
+
+    /** Months (0-11) that had trade only on thin days: shown to farmers as "low arrivals". */
+    boolean[] thinMonths(Crop c) {
+        boolean[] any = new boolean[12], good = new boolean[12], out = new boolean[12];
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        for (double[] p : seriesFor(c)) {
+            cal.setTimeInMillis((long) p[0] * 86400000L);
+            int m = cal.get(Calendar.MONTH);
+            any[m] = true;
+            if (p[2] >= MIN_REPORTS) good[m] = true;
+        }
+        for (int i = 0; i < 12; i++) out[i] = any[i] && !good[i];
         return out;
     }
 
@@ -761,12 +810,10 @@ final class Data {
     double[] monthlyFor(Crop c) {
         List<List<Double>> byMonth = new ArrayList<>();
         for (int i = 0; i < 12; i++) byMonth.add(new ArrayList<>());
-        for (Map.Entry<String, Map<String, Double>> e : history.entrySet()) {
-            int m = Integer.parseInt(e.getKey().substring(5, 7)) - 1;
-            for (String name : c.agm) {
-                Double v = e.getValue().get(name.toLowerCase(Locale.US));
-                if (v != null) byMonth.get(m).add(v);
-            }
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        for (double[] p : reliable(seriesFor(c))) {
+            cal.setTimeInMillis((long) p[0] * 86400000L);
+            byMonth.get(cal.get(Calendar.MONTH)).add(p[1]);
         }
         double[] out = new double[12];
         for (int i = 0; i < 12; i++) {
@@ -794,7 +841,7 @@ final class Data {
 
     /** Coefficient of variation of the stored prices, or NaN if too few. */
     double volatility(Crop c) {
-        List<double[]> s = seriesFor(c);
+        List<double[]> s = reliable(seriesFor(c));
         if (s.size() < 12) return Double.NaN;
         double sum = 0, sq = 0;
         for (double[] p : s) sum += p[1];

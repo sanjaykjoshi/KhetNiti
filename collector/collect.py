@@ -227,7 +227,8 @@ def build_app_json(rows):
         per_month.setdefault(r["commodity"], {}).setdefault(int(r["date"][5:7]), []).append(r["modal"])
         if r["date"] >= cutoff:
             per_day.setdefault(r["commodity"], {}).setdefault(r["date"], []).append(r["modal"])
-    series = {c: [[d, round(statistics.median(v))] for d, v in sorted(days.items())]
+    # [date, median price, number of mandi reports that day] - few reports = thin, off-season trade.
+    series = {c: [[d, round(statistics.median(v)), len(v)] for d, v in sorted(days.items())]
               for c, days in per_day.items()}
     monthly = {}
     for c, months in per_month.items():
