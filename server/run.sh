@@ -8,6 +8,8 @@ LOG=/var/log/khetniti.log
 mkdir -p "$KHETNITI_DATA"
 cd /opt/khetniti && git pull -q origin main >>"$LOG" 2>&1
 echo "=== $(date -u) run" >>"$LOG"
+# Arrival quantities from Agmarknet 2.0 (for the BBY-style weighted district rate), then prices.
+ARR_BUDGET_MIN=20 python3 collector/arrivals.py >>"$LOG" 2>&1
 python3 collector/collect.py >>"$LOG" 2>&1
 # Publish (an object-write link to the bucket ends with /o/)
 for f in app.json probe.json; do

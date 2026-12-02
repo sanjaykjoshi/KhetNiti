@@ -234,7 +234,11 @@ def build_app_json(rows):
     for c, months in per_month.items():
         monthly[c] = [round(statistics.median(months[m])) if m in months else None for m in range(1, 13)]
 
+    arrivals = merge_arrivals(series, latest_rows)
+
     return {
+        "arrivals": arrivals,
+        "district_rate": arrivals.pop("district_rate", {}) if arrivals else {},
         "updated": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z",
         "state": STATE,
         "last_date": last_date,
@@ -245,6 +249,51 @@ def build_app_json(rows):
         "monthly": monthly,
         "days_of_history": len({r["date"] for r in items}),
     }
+
+
+def _k(s):
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+
+def merge_arrivals(series, latest_rows):
+    """Use Agmarknet arrivals (arrivals.py) where we have them: BBY-style weighted price per day,
+    real tonnes for the thin-trade test, a district rate, and tonnes next to each mandi price."""
+    path = os.path.join(DATA, "arrivals.json")
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            a = json.load(fh)
+    except Exception as e:  # noqa
+        return {"error": str(e)}
+    used = 0
+    for c, pts in (a.get("state") or {}).items():
+        if len(pts) < 10:
+            continue
+        tonnes = sorted(p[2] for p in pts)
+        p75 = tonnes[int(len(tonnes) * 0.75)]
+        floor = max(0.5, 0.10 * p75)
+        # [date, weighted price, mandis, tonnes, 1 = enough trade / 0 = thin]
+        series[c] = [[p[0], p[1], p[3], p[2], 1 if p[2] >= floor else 0] for p in pts]
+        used += 1
+    rate = {}
+    last = a.get("last_date") or ""
+    if last:
+        wk = (dt.date.fromisoformat(last) - dt.timedelta(days=7)).isoformat()
+        for c, dists in (a.get("district") or {}).items():
+            for d, pts in dists.items():
+                p = pts[-1]
+                if p[0] >= wk:
+                    rate.setdefault(c, {})[d] = p
+    tons = {}
+    for d, m, c, day, price, t in a.get("mandi") or []:
+        tons[(_k(m), _k(c), day)] = t
+    for r in latest_rows:
+        t = tons.get((_k(r[1]), _k(r[2]), r[4]))
+        if t is not None:
+            r.append(t)
+    return {"crops_weighted": used, "last_date": last, "method": a.get("method"),
+            "probe": a.get("probe"), "district_rate": rate}
 
 
 def persist(rows, probe):
@@ -258,6 +307,7 @@ def persist(rows, probe):
     probe["commodities"] = len(app.get("series", {}))
     probe["elapsed_s"] = round(time.time() - START)
     probe["errors"] = ERRORS[-12:]
+    probe["arrivals"] = {k: v for k, v in (app.get("arrivals") or {}).items()}
     with open(os.path.join(DATA, "probe.json"), "w", encoding="utf-8") as fh:
         json.dump(probe, fh, ensure_ascii=False, indent=1)
     print(json.dumps({k: v for k, v in probe.items() if "sample" not in k}), flush=True)

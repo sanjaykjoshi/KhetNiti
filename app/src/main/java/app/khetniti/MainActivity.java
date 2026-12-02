@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             try (java.io.PrintWriter w = new java.io.PrintWriter(f)) {
-                w.println("v1.2 " + new java.util.Date());
+                w.println("v1.3 " + new java.util.Date());
                 e.printStackTrace(w);
             } catch (Throwable ignored) {
             }
@@ -565,7 +565,7 @@ public class MainActivity extends Activity {
                 page.addView(priceCard(n, null, byCommodity.get(n)));
             }
         }
-        page.addView(text("स्रोत: भारत सरकार का ओपन डेटा (Agmarknet, data.gov.in)", 12, DIM, false));
+        page.addView(text("स्रोत: भारत सरकार का ओपन डेटा — Agmarknet (विपणन एवं निरीक्षण निदेशालय), data.gov.in", 12, DIM, false));
     }
 
     private View priceCard(String name, Data.Crop crop, List<Data.Price> rows) {
@@ -580,6 +580,14 @@ public class MainActivity extends Activity {
         card.addView(top);
         card.addView(text("सबसे अच्छा: " + best.market + " (" + Places.hindi(best.district) + ") · "
                 + Data.perKg(best.modal), 14, DIM, false));
+        if (crop != null && district != null) {
+            Data.Rate r = data.districtRate(crop, district);
+            if (r != null) {
+                String when = r.date.equals(data.lastDate) ? "" : " · " + Data.dateHi(r.date);
+                card.addView(text(Places.hindi(district) + " जिले का भाव (BBY तरीका): " + Data.rs(r.price)
+                        + " · आवक " + tons(r.tonnes) + when, 14, INDIGO, true));
+            }
+        }
         int n = 0;
         for (Data.Price p : rows) {
             if (n++ >= 6) break;
@@ -588,7 +596,8 @@ public class MainActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(0, px(6), 0, 0);
-            row.addView(text(p.market + " (" + Places.hindi(p.district) + km + old + ")", 15, TEXT, false),
+            String t = Double.isNaN(p.tonnes) ? "" : " · " + tons(p.tonnes);
+            row.addView(text(p.market + " (" + Places.hindi(p.district) + km + old + t + ")", 15, TEXT, false),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(text(Data.rs(p.modal), 15, TEXT, true));
             card.addView(row);
@@ -714,7 +723,7 @@ public class MainActivity extends Activity {
         if (window.size() < 2) window = all; // too little good data: show what there is
 
         LinearLayout card = cardBox();
-        card.addView(text(c.hi + " — हरियाणा औसत भाव", 19, TEXT, true));
+        card.addView(text(c.hi + (data.weightedSeries ? " — हरियाणा भारित औसत भाव" : " — हरियाणा औसत भाव"), 19, TEXT, true));
         LinearLayout range = new LinearLayout(this);
         range.setOrientation(LinearLayout.HORIZONTAL);
         int[] spans = {30, 90, 365};
@@ -739,8 +748,13 @@ public class MainActivity extends Activity {
         double last = lastP[1];
         boolean lastThin = lastP.length > 2 && lastP[2] < Data.MIN_REPORTS;
         card.addView(text("ताज़ा भाव: " + Data.rs(last) + " (" + Data.perKg(last) + ")", 16, TEXT, true));
+        double lastT = data.tonnesOn(c, lastP[0]);
+        if (!Double.isNaN(lastT) && !lastThin) {
+            card.addView(text("आवक (हरियाणा): " + tons(lastT), 14, DIM, false));
+        }
         if (lastThin) {
-            card.addView(text("⚠ सिर्फ़ " + (int) lastP[2] + " मंडी रिपोर्ट — बहुत कम आवक, भरोसा कम। "
+            String how = Double.isNaN(lastT) ? "सिर्फ़ " + (int) lastP[2] + " मंडी रिपोर्ट" : "सिर्फ़ " + tons(lastT) + " आवक";
+            card.addView(text("⚠ " + how + " — बहुत कम आवक, भरोसा कम। "
                     + "यह अक्सर बाहर से आया बेमौसमी माल होता है।", 14, AMBER, false));
         }
         double[] monthAgo = null;
@@ -759,7 +773,10 @@ public class MainActivity extends Activity {
             }
             card.addView(text("इस अवधि में: न्यूनतम " + Data.rs(lo) + " · अधिकतम " + Data.rs(hi), 14, DIM, false));
         }
-        if (thinDays > 0) {
+        if (data.weightedSeries) {
+            card.addView(text("भाव BBY तरीके से: सबसे ऊँचे और सबसे नीचे के 10% भाव (मात्रा के हिसाब से) छोड़कर, आवक के अनुपात में औसत।"
+                    + (thinDays > 0 ? " बहुत कम आवक वाले " + thinDays + " दिन ग्राफ़ में नहीं हैं।" : ""), 12, DIM, false));
+        } else if (thinDays > 0) {
             card.addView(text("ग्राफ़ में सिर्फ़ वे दिन हैं जब कम से कम " + Data.MIN_REPORTS
                     + " मंडियों ने भाव भेजे। " + thinDays + " कम-आवक वाले दिन छोड़े गए।", 12, DIM, false));
         }
@@ -787,8 +804,8 @@ public class MainActivity extends Activity {
         StringBuilder tm = new StringBuilder();
         for (int m = 0; m < 12; m++) if (thin[m]) tm.append(tm.length() == 0 ? "" : ", ").append(Data.MONTH_SHORT[m]);
         if (tm.length() > 0) {
-            mc.addView(text("बहुत कम आवक — भरोसा कम: " + tm + "। इन महीनों में " + Data.MIN_REPORTS
-                    + " से कम मंडियों के भाव थे (अक्सर बाहर से आया बेमौसमी माल), इसलिए ये न ग्राफ़ में हैं, न फसल योजना में।",
+            mc.addView(text("बहुत कम आवक — भरोसा कम: " + tm + "। इन महीनों में मंडियों में बहुत कम माल आया "
+                    + "(अक्सर बाहर से आया बेमौसमी माल), इसलिए ये न ग्राफ़ में हैं, न फसल योजना में।",
                     13, AMBER, false));
         }
         if (!c.notes.isEmpty()) mc.addView(text("नोट: " + c.notes, 13, DIM, false));
@@ -954,6 +971,13 @@ public class MainActivity extends Activity {
         }
         if (labels.length % 2 == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         return wrap;
+    }
+
+    /** "12.5 टन" / "800 किलो" for arrivals. */
+    private static String tons(double t) {
+        if (t < 1) return Math.round(t * 1000) + " किलो";
+        if (t < 10) return String.format(Locale.US, "%.1f टन", t);
+        return Math.round(t) + " टन";
     }
 
     private TextView pill(String s, boolean selected) {

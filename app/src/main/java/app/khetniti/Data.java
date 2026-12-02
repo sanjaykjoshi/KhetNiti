@@ -72,6 +72,15 @@ final class Data {
     static final class Price {
         String district, market, commodity, variety, date;
         double min, max, modal;
+        /** Arrival that day in tonnes (Agmarknet 2.0), NaN if unknown. */
+        double tonnes = Double.NaN;
+    }
+
+    /** BBY-style district rate: top/bottom 10% by quantity left out, quantity-weighted average. */
+    static final class Rate {
+        String date;
+        double price, tonnes;
+        int mandis;
     }
 
     interface Progress {
@@ -91,6 +100,12 @@ final class Data {
     private volatile TreeMap<String, Map<String, Double>> history = new TreeMap<>();
     /** date -> commodity -> number of mandi reports behind that day's price (server data only). */
     private volatile Map<String, Map<String, Integer>> reports = new HashMap<>();
+    /** date -> commodity -> tonnes that arrived in Haryana (weighted series only). */
+    private volatile Map<String, Map<String, Double>> dayTonnes = new HashMap<>();
+    /** commodity (lower case) -> district -> BBY-style rate. */
+    volatile Map<String, Map<String, Rate>> districtRates = new HashMap<>();
+    /** Trend prices are quantity-weighted (Agmarknet arrivals) rather than plain medians. */
+    volatile boolean weightedSeries;
     /** Fewer mandi reports than this in a day = thin (often off-season) trade; not trusted for trends. */
     static final int MIN_REPORTS = 3;
 
@@ -200,10 +215,13 @@ final class Data {
             p.min = r.optDouble(5, 0);
             p.max = r.optDouble(6, 0);
             p.modal = r.optDouble(7, 0);
+            if (r.length() > 8) p.tonnes = r.optDouble(8, Double.NaN);
             if (p.modal > 0) rows.add(p);
         }
         TreeMap<String, Map<String, Double>> h = new TreeMap<>();
         Map<String, Map<String, Integer>> cnt = new HashMap<>();
+        Map<String, Map<String, Double>> tons = new HashMap<>();
+        boolean weighted = false;
         JSONObject s = o.optJSONObject("series");
         if (s != null && s.names() != null) {
             JSONArray names = s.names();
@@ -225,7 +243,19 @@ final class Data {
                             rc = new HashMap<>();
                             cnt.put(d, rc);
                         }
-                        rc.put(c.toLowerCase(Locale.US), pt.optInt(2, 99));
+                        int n = pt.optInt(2, 99);
+                        if (pt.length() > 4) {
+                            // Weighted (arrivals) series: the server says whether the day had enough trade.
+                            weighted = true;
+                            n = pt.optInt(4, 1) == 1 ? Math.max(n, MIN_REPORTS) : Math.min(n, MIN_REPORTS - 1);
+                            Map<String, Double> tm = tons.get(d);
+                            if (tm == null) {
+                                tm = new HashMap<>();
+                                tons.put(d, tm);
+                            }
+                            tm.put(c.toLowerCase(Locale.US), pt.optDouble(3, 0));
+                        }
+                        rc.put(c.toLowerCase(Locale.US), n);
                     }
                 }
             }
@@ -235,8 +265,33 @@ final class Data {
         if (!h.isEmpty()) {
             history = h;
             reports = cnt;
+            dayTonnes = tons;
             serverHistory = true;
         }
+        Map<String, Map<String, Rate>> dr = new HashMap<>();
+        JSONObject r0 = o.optJSONObject("district_rate");
+        if (r0 != null && r0.names() != null) {
+            JSONArray cn = r0.names();
+            for (int i = 0; i < cn.length(); i++) {
+                JSONObject byD = r0.optJSONObject(cn.getString(i));
+                if (byD == null || byD.names() == null) continue;
+                Map<String, Rate> m = new HashMap<>();
+                JSONArray dn = byD.names();
+                for (int k = 0; k < dn.length(); k++) {
+                    JSONArray pt = byD.optJSONArray(dn.getString(k));
+                    if (pt == null || pt.length() < 3) continue;
+                    Rate rt = new Rate();
+                    rt.date = pt.optString(0);
+                    rt.price = pt.optDouble(1, 0);
+                    rt.tonnes = pt.optDouble(2, 0);
+                    rt.mandis = pt.optInt(3, 0);
+                    if (rt.price > 0) m.put(dn.getString(k), rt);
+                }
+                dr.put(cn.getString(i).toLowerCase(Locale.US), m);
+            }
+        }
+        districtRates = dr;
+        weightedSeries = weighted;
         sampleRecord = "server: " + o.optString("updated") + ", " + rows.size() + " rows, " + h.size() + " days";
         return true;
     }
@@ -783,6 +838,39 @@ final class Data {
             if (n > 0) out.add(new double[]{dayIndex(e.getKey()), sum / n, known ? r : 99});
         }
         return out;
+    }
+
+    /** District rate for a crop (BBY method), or null. */
+    Rate districtRate(Crop c, String district) {
+        Rate best = null;
+        for (String n : c.agm) {
+            Map<String, Rate> m = districtRates.get(n.toLowerCase(Locale.US));
+            if (m == null) continue;
+            for (Map.Entry<String, Rate> e : m.entrySet()) {
+                if (!Places.same(e.getKey(), district)) continue;
+                if (best == null || e.getValue().date.compareTo(best.date) > 0) best = e.getValue();
+            }
+        }
+        return best;
+    }
+
+    /** Tonnes that arrived in Haryana for this crop on a day (weighted series), or NaN. */
+    double tonnesOn(Crop c, double dayIdx) {
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        cal.setTimeInMillis((long) dayIdx * 86400000L);
+        String d = iso(cal);
+        Map<String, Double> m = dayTonnes.get(d);
+        if (m == null) return Double.NaN;
+        double t = 0;
+        boolean any = false;
+        for (String n : c.agm) {
+            Double v = m.get(n.toLowerCase(Locale.US));
+            if (v != null) {
+                t += v;
+                any = true;
+            }
+        }
+        return any ? t : Double.NaN;
     }
 
     /** Only days backed by enough mandi reports. */
